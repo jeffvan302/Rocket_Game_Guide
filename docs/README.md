@@ -2,7 +2,15 @@
 
 Learn programming by building a rocket game one small step at a time. As the game takes shape, we'll use it to explore how a program can learn from examples.
 
-Start with the [numbered instructions](Instructions/README.md). Each completed stage has a checkpoint you can use to check your work before moving on.
+## First, give your coding assistant a version control mandate
+
+Before writing any code, choose a repository on GitHub or a similar service. Give your assistant this standing instruction, replacing the bracketed text with your repository address.
+
+> Keep this project synchronized with [repository URL]. Before starting work, check for updates. After each working step, verify the result, commit the changes with a clear message, and push them. Tell me if the push fails.
+
+That gives you a history of working versions to revisit if something breaks. You can keep the project private, invite collaborators, or make it public. Once you've pushed your changes, you can pick up where you left off on another computer.
+
+Start with [Stage 01](Instructions/01-connect-to-github.md) to try this workflow. The [numbered instructions](Instructions/README.md) record each request as the project develops.
 
 ## Stages you can follow now
 

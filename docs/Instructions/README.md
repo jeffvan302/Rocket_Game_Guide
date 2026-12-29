@@ -4,8 +4,8 @@ This is the project log in the order instructions were received. Follow the stag
 
 ## 001 · Keep the project synchronized with GitHub
 
-1. Use [jeffvan302/Rocket_Game_Guide](https://github.com/jeffvan302/Rocket_Game_Guide.git) as the project repository.
-2. Keep completed project changes synchronized with that repository.
+1. Before coding, give your assistant a standing instruction to keep the project synchronized with a version control service. Use the [sample mandate](../README.md) with your own repository URL.
+2. For this guide, use [jeffvan302/Rocket_Game_Guide](https://github.com/jeffvan302/Rocket_Game_Guide.git) and keep completed changes synchronized with it.
 
 Follow [Stage 01 · Connect to GitHub](01-connect-to-github.md). This requirement continues throughout the project.
 
@@ -19,8 +19,16 @@ Follow [Stage 01 · Connect to GitHub](01-connect-to-github.md). This requiremen
 
 Follow [Stage 02 · Set up the learning guide](02-set-up-the-guide.md).
 
+## 003 · Explain why the mandate comes first
+
+This expands instruction 001 and belongs at the beginning of [Stage 01](01-connect-to-github.md).
+
+1. Explain how to return to a working version when a change goes wrong.
+2. Show how learners can share their code or keep it private.
+3. Show how to continue development on another computer.
+
 ## How to record the next instruction
 
-Append entry **003** below, then continue numbering in order. Group related requests from the same message as numbered items. Link each entry to the stage it affects. Several instructions can contribute to one stage.
+Insert the next numbered entry above this section. Group related requests from the same message as numbered items. Link each entry to the stage it affects. Several instructions can contribute to one stage.
 
 For a correction, reference the earlier entry and update the affected walkthrough so readers can follow the current steps. Keep proposed lessons separate from received instructions.
