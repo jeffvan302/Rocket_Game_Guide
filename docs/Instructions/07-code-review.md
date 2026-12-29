@@ -9,6 +9,12 @@
 - [ ] **Security** — Identify which risks apply. For example, if the game loads a file, check how it handles invalid data.
 - [ ] **Tests** — Review the [acceptance results](04-acceptance-checklist.md) against the requirements and any bugs you found. Add missing checks, run the necessary tests, and record the results.
 
+## Performance experiments and next iteration
+
+1. Review the [experiment results](04-implementation-plan.md#experiments-and-review-cycle) for physics, renderer, art direction, memory, package size, and throughput. Compare the cost of 10, 15, and 20 flights against the history-off and headless runs. Check that the display still teaches what the model is learning.
+2. Keep CPU as the default. A separate review build may compare neural CPU and GPU performance if supported. Include transfer costs, interference with rendering, and dependency size. Record missing evidence if the comparison cannot run. No automatic device change follows from a benchmark.
+3. Report the measured trade-offs and recommend what to retain or change. Return to Stage 04 for a focused follow-up plan, review the revised assumptions at Stage 05, and repeat the affected implementation phases and tests before another Stage 07 review.
+
 Use the [same reporting approach as Stage 05](05-plan-review.md#what-to-report-at-both-reviews). Tell the user which findings block completion, which improvements can wait, and what risks remain even if every test passes.
 
 **Checkpoint** — If a required test fails or a finding blocks completion, return to Stage 06, fix the issue, and repeat the affected checks. Mark development complete once the review is finished, blocking findings are resolved, and all required tests pass.

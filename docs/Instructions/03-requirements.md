@@ -4,10 +4,13 @@
 
 ## Game requirements
 
-- **R04** — Run the application and its command-line tools on Windows only.
-- **R05** — Preserve all features of [Rocket Landing Lab at revision 9a36f08](https://github.com/jeffvan302/ml_rocket_lander/blob/9a36f086a161f904ce572b5d0fdb6e85c180ba0b/README.md).
-- **R06** — Make simulation and training fast, measured in simulation steps and completed games per second.
+- **R04** — Deliver a self-contained Windows 11 x64 application with desktop and command-line modes. First launch must work offline without separate runtime installs.
+- **R05** — Rebuild from scratch using the features of [Rocket Landing Lab at revision 9a36f08](https://github.com/jeffvan302/ml_rocket_lander/blob/9a36f086a161f904ce572b5d0fdb6e85c180ba0b/README.md) as the baseline, subject to the changes below.
+- **R06** — Maximize simulation and training throughput, measured in simulation steps and completed games per second.
 - **R07** — Improve the graphics and keep the interface responsive during training, playback, and window resizing.
+- **R08** — Train new models from scratch. Save and resume sessions created by this application only.
+- **R09** — Run neural network training and inference on the CPU. Graphics may use the GPU.
+- **R10** — Show actual training flights as they finish, including where rockets land or crash. Fade older flights as newer ones arrive without making training wait for the display.
 
 ## What feature parity covers
 
@@ -22,14 +25,14 @@ Use the [53 reference requirements](https://github.com/jeffvan302/ml_rocket_land
 | Training controls | Start, resume, pause after a generation, or stop after active flights finish. Rank complete generations by landing rate then mean score, and protect the best model from partial results. | 14–17, 25–26 |
 | Experiments | Edit network layers and activations, PPO settings, physics, rewards, and penalties. Distinguish errors from warnings and apply compatible changes without losing training progress. | 20–21, 27–37 |
 | Live interface | Adaptive scrolling controls, rocket animation with trail and telemetry, active gravity, landing and score graphs, and a resizable view of all actor nodes and weighted connections | 23–24, 38–44 |
-| Playback | Pause animation while training, refresh graphs and network each generation, then continuously fly the current or best model while paused or finished. Show the last result and counts for landings, crashes, offscreen losses, and timeouts. | 22, 26, 39, 51–53 |
-| Saved sessions | Load existing trained models and resume compatible sessions with both models, optimizer, settings, history, metrics, normalization, and metadata. Retain older single-model loading where possible. | 18–21, 46–48 |
+| Playback | Show recent training flights while learning and refresh the graphs and network each generation. During evaluation, continuously fly the current or best model while paused or finished. Show the last result and counts for landings, crashes, offscreen losses, and timeouts. | 22, 26, 39, 51–53 |
+| Saved sessions | Save and restore both models, optimizer, settings, history, metrics, normalization, and metadata in a new versioned format. | 18–21, 46–48 |
 
-## Choices for planning and review
+## Changes to the reference
 
-The language and graphics toolkit are open. Python is optional. Preserve the reference trainer's ability to [detect available accelerators and fall back to the CPU](https://github.com/jeffvan302/ml_rocket_lander/blob/9a36f086a161f904ce572b5d0fdb6e85c180ba0b/rocket_lander/training.py). A CPU may be faster for the small default network. Compare training speed on the target Windows machine before choosing a default. Evaluate GPU rendering separately using frame times and control responsiveness.
+[Instruction 010](README.md) replaces the animation pause in item 39 with a rolling training display and removes the old file import in item 48. Existing trained brains and legacy files are outside scope. The reference serves as a behavior and speed comparison only.
 
-Agree on hardware, speed targets, and how to load the existing `.pt` files during planning. Use the same settings and workload when comparing the two versions.
+The [implementation plan](04-implementation-plan.md) separates confirmed decisions from experiments. Keep the CPU as the neural network device through development. A later GPU comparison at code review requires a separate decision before changing the product.
 
 ## Learning guide requirements
 

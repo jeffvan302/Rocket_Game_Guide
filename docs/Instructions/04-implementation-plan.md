@@ -1,31 +1,41 @@
 # Stage 04 · Implementation plan
 
-**Recommendation for review** — Use Qt Quick for the Windows interface, QML for layout and animation, PySide6 to connect it to Python, and a separate PyTorch process for training. Start with CPU simulation and GPU graphics. Choose the training device by measurement.
+**Design goal** — Show how a rocket learns while keeping CPU training as fast as possible. Use a separate training process and let the interface draw recent flights at its own pace. Start with a Qt Quick and PySide6 prototype and a fresh CPU PyTorch model. The toolkit, physics language, and final art direction depend on measurements.
 
-The application spends much of its time showing controls, charts, and a neural network. During training the rocket animation pauses. A fast renderer improves playback and interaction, while faster simulation increases the number of flights the model can learn from.
+## Confirmed decisions
+
+| Decision | Direction |
+| --- | --- |
+| D1 · A | Rebuild from scratch. Use the original project for comparison only. |
+| D2 · A | Windows 11 x64 only, including integrated graphics. |
+| D3 · A | Bundle the launcher, runtime, and dependencies. First launch works offline. |
+| D4 · C | Train from fresh weights and use a new versioned session format. No legacy imports or exports. |
+| D5 · B | Prioritize maximum training throughput. Teach the optimized solution and explain the measurements behind it. |
+| D6 · A, D or E | Choose realistic 2D, realistic 2D with instruments, or 3D by the cost of showing learning in progress. Keep essential telemetry in every option. |
+| Neural network | CPU only for training, inference, and evaluation in this iteration. GPU rendering is independent. Reserve any neural GPU trial for Stage 07. |
 
 ## Compare the platforms
 
-Keep the PyTorch trainer common to all four options so each must support the [same features and saved sessions](03-requirements.md).
+Use the same CPU training workload to compare renderers against the [requirements](03-requirements.md). PyTorch is the first candidate. Starting fresh removes the need to preserve a particular model library.
 
 | Windows interface | Graphics and tools | Trade-off for this project |
 | --- | --- | --- |
 | **Python + Qt Quick** | [PySide6](https://doc.qt.io/qtforpython-6/PySide6/QtQuick/index.html) connects to a scene rendered through [Direct3D 11 by default on Windows](https://doc.qt.io/qt-6/windows-graphics.html). | Suits a trainer with many controls and keeps programming lessons in Python. Learners also need QML. Packaging Qt and PyTorch could still be sizable. |
 | **C# + WinUI 3 + Win2D** | [Win2D](https://learn.microsoft.com/en-us/windows/apps/develop/win2d/) provides GPU drawing for games and charts. | Strong Windows alternative if Qt misses the graphics targets. Adds C# and communication between two languages. |
 | **Godot + GDScript** | A [dedicated 2D engine](https://docs.godotengine.org/en/stable/tutorials/2d/introduction_to_2d.html) and visual scene editor suit sprite and effects work. | Best alternative if visual editing becomes central. Keep the training simulator independent of the editor and game loop. |
-| **Unreal Engine + C++ or Blueprints** | [Paper 2D](https://dev.epicgames.com/documentation/unreal-engine/2d-in-unreal-engine) supports sprites and mixed 2D/3D scenes. | The extra engine and build workflow offer little benefit for a single 2D flight view. Revisit if the project moves to 3D. |
+| **Unreal Engine + C++ or Blueprints** | [Paper 2D](https://dev.epicgames.com/documentation/unreal-engine/2d-in-unreal-engine) supports sprites and mixed 2D/3D scenes. | Consider a small 3D comparison only if it adds clarity without reducing throughput or making distribution impractical. |
 
 ## Delivery sequence
 
-We are still planning. Resolve the [user decisions below](#decisions-for-the-project-owner) and complete the [Stage 05 review](05-plan-review.md) before writing application code. The letters A–I identify work within Stage 06. They do not add stages to the guide.
+We are still planning. Use the [confirmed decisions](#confirmed-decisions) and complete the [Stage 05 review](05-plan-review.md) before writing application code. The letters A–I identify work within Stage 06. They do not add stages to the guide.
 
 Use the [acceptance checklist](04-acceptance-checklist.md) alongside this plan. It assigns each original requirement to a phase and describes how to verify it. The checks are planned, not executed.
 
 ### A · Establish the baseline and prove the Windows setup
 
 - Pin the [original project](https://github.com/jeffvan302/ml_rocket_lander/tree/9a36f086a161f904ce572b5d0fdb6e85c180ba0b) and record the Windows build, drivers, dependency versions, device, thread count, seeds, and settings. Run its tests and preserve failures separately from expected behavior.
-- Capture one successful flight and the three failure outcomes. Save starting states, actions, observations, scores, and terminal results. Keep copies of trusted current and older sessions for compatibility tests. Preserve the originals.
-- Package a minimal window with a moving placeholder, a chart, a representative network, and a separate worker. Check cold launch, idle memory, package size, resizing, and clean shutdown on the proposed Windows target before investing in the full UI.
+- Capture one successful flight and the three failure outcomes. Save starting states, actions, observations, scores, and terminal results. Record values as test data. Do not import any original code, weights, or sessions.
+- Package a minimal window with 15 overlapping placeholder flights, a chart, a representative network, and a separate worker. Check cold launch, idle memory, package size, resizing, and clean shutdown offline on a clean Windows 11 x64 machine before investing in the full UI.
 
 **Exit check** — A second checkout can reproduce the baseline. The packaged sample runs without a separate Python install. If packaging or rendering fails, compare the smallest failing example with Win2D or Godot before changing platforms.
 
@@ -40,22 +50,22 @@ Use the [acceptance checklist](04-acceptance-checklist.md) alongside this plan. 
 
 - Implement actor and critic, observation normalization, batched flight collection, advantage calculation, and PPO updates. Let learners inspect a single flight before batching it with others.
 - Keep model selection and generation history independent of the UI. Define start, pause, resume, stop, finish, and failure transitions. Record what happens when a stop arrives during collection or an update.
-- Probe available devices and report selection or CPU fallback. Run one generation with four games, then a longer seeded run. Check finite losses, changing weights, and counts of completed games.
+- Explicitly select the CPU and report the device for both training and evaluation. Keep device selection isolated so a later benchmark can use a different backend without changing the learning algorithm. Run one generation with four games, then a longer seeded run. Check finite losses, changing weights, and counts of completed games.
 
 **Exit check** — A command-line run needs no display. Pausing completes the generation. Stopping starts no new flights and cannot promote a partial generation.
 
 ### D · Protect saved work
 
-- Read trusted reference sessions, validate the schema and network dimensions before changing live state, and distinguish full resume from playback-only data. Match each model to its own normalization statistics.
+- Define a versioned format for this build. Validate the schema and network dimensions before changing live state. Reject unsupported files without attempting legacy deserialization. Match each model to its own normalization statistics.
 - Save to a temporary file, verify it, then replace the destination. Test cancellation, a truncated file, an unsupported version, and a failed write. Keep the last valid session usable.
 - Change gravity and rewards independently, then resume. For incompatible network edits, explain the reset and offer to save or cancel first.
 
-**Exit check** — Reload a new session and a trusted existing one, compare predictions on fixed inputs, and run another generation. Confirm that history grows and the current model continues training even if the best model was displayed.
+**Exit check** — Reload a session created by the new application in a fresh process, compare predictions on fixed inputs, and run another generation. Confirm that history grows and the current model continues training even if the best model was displayed.
 
 ### E · Optimize the measured bottleneck
 
-- The [original loop](https://github.com/jeffvan302/ml_rocket_lander/blob/9a36f086a161f904ce572b5d0fdb6e85c180ba0b/rocket_lander/training.py#L643-L694) batches decisions but advances flights individually. Measure physics, normalization, model inference, device transfers, and PPO updates separately.
-- Compare CPU and supported accelerators, then change one variable at a time. Try array-based physics if stepping dominates. Consider compiled code only after checking the simpler approach. Repeat B–D after each change.
+- The [original loop](https://github.com/jeffvan302/ml_rocket_lander/blob/9a36f086a161f904ce572b5d0fdb6e85c180ba0b/rocket_lander/training.py#L643-L694) batches decisions but advances flights individually. Measure physics, normalization, CPU inference, trace capture, and PPO updates separately.
+- Benchmark Python, array-based Python, and a compiled implementation of the same physics step. Include conversion costs, keep the model on CPU, and choose the fastest repeatable end-to-end result. Repeat B–D after each change.
 
 **Exit check** — Publish the before-and-after measurements, including unsuccessful experiments. Keep an optimization only if the gain repeats without breaking flight behavior, learning quality, or saved sessions.
 
@@ -67,24 +77,24 @@ Use the [acceptance checklist](04-acceptance-checklist.md) alongside this plan. 
 
 **Exit check** — A learner can configure, train, pause, save, reload, resume, and stop entirely from the desktop. Match a seeded command-line run and verify that the window responds throughout.
 
-### G · Display and explain the trained policy
+### G · Show learning during training and evaluation
 
-- Pause rocket animation during training. Update metrics, charts, and the network after every generation. Cache layout and redraw only changed content. Compare large and default networks.
-- During playback, use the selected model and its normalization state. Show its telemetry, last outcome, and running counts. Test switching models, loading a session, and resizing while a flight is in progress.
+- Display the [recent flight history](#recent-flight-display) during training. Update metrics, charts, and the network after every generation. Cache layout and redraw only changed content. Compare large and default networks.
+- While paused or finished, switch to continuous evaluation. Keep evaluation counters separate from training outcomes. Use the selected model and its normalization state. Show its telemetry, last outcome, and running counts. Test switching models, loading a session, and resizing while a flight is in progress.
 
 **Exit check** — Compare displayed scores, network weights, and outcomes against recorded data. Verify that evaluation leaves the training history, weights, and normalization unchanged.
 
 ### H · Finish the artwork and check responsiveness
 
 - Add the [art layers](#rocket-art-and-effects) individually. Keep editable source art and document export sizes, pivots, and asset origins. Add a reduced-effects option if profiling shows a need.
-- Verify a clean first run on integrated graphics if included in the agreed target. Keep the controls and telemetry usable if advanced effects are disabled.
+- Verify a clean first run on integrated graphics. Compare identical traces in realistic 2D, instrumented 2D, and a simple 3D view using the same 2D flight physics. Keep the controls and telemetry usable if advanced effects are disabled.
 - Compare identical recorded flights at different frame rates, DPI settings, and window sizes. Check text contrast, keyboard navigation, and whether a learner can read the touchdown result at a glance.
 
 **Exit check** — Effects leave the physics trace unchanged. Record frame times with each layer on and off and demonstrate the controls on the smallest agreed display.
 
 ### I · Package, teach, and hand off to review
 
-- Build the chosen Windows distribution, document dependencies and notices, and test first launch, relaunch, writable save locations, spaces in paths, missing accelerator support, and normal shutdown under a standard user account.
+- Build the self-contained Windows 11 x64 distribution, document dependencies and notices, and test offline first launch, relaunch, writable save locations, spaces in paths, CPU operation without any GPU compute runtime, and normal shutdown under a standard user account.
 - Run every [acceptance check](04-acceptance-checklist.md) on the release candidate. Repeat the benchmarks below. Distinguish failures from tests that could not run.
 - Have a learner follow the guide from a fresh checkout through training and resumed playback. Fix missing steps, record remaining risks, and give [Stage 07](07-code-review.md) the revision, reports, and reproducible failure cases.
 
@@ -92,9 +102,31 @@ Use the [acceptance checklist](04-acceptance-checklist.md) alongside this plan. 
 
 **At the end of each phase**, update the lesson with the concept, exact PowerShell commands, expected output, a common mistake, and a recovery step. Run relevant regression checks, commit the work, push to GitHub, and record the revision so learners can return to it.
 
+## Recent flight display
+
+**What the learner sees.** The newest rocket flies in full contrast, with its path and touchdown point visible. Older rockets and paths fade into the background. A landing gets a check mark and a crash gets a cross at the actual contact position. Use a distinct boundary arrow for an offscreen loss and a clock for timeout. Show the generation and flight number. Use labels and shapes so color is optional.
+
+**What counts as recent.** Start with the last 15 completed training flights across generation boundaries. Test capacities of 10, 15, and 20. Order by completion sequence, including failures. A flight is one episode. A generation collects flights. Repeating PPO optimization epochs over the same data adds no flights.
+
+| With 10 games per generation | Flights in a 15-flight window |
+| --- | --- |
+| After generation 1 | 1–10 |
+| After generation 2 | 6–20 |
+| After generation 5 | 36–50, with 50 brightest |
+
+**How to keep training independent**
+
+1. While collecting flights, sample compact positions, headings, and thrust from the real simulator into bounded per-flight buffers. Always keep the initial and terminal states. Reuse memory and cap samples per flight. Avoid any second physics run or neural inference for the display.
+2. Publish completed traces into a fixed-size circular buffer with session, generation, flight ID, completion order, and outcome. Publish lightweight snapshots without waiting for the renderer. A slow renderer can skip intermediate snapshots and still retrieve the newest window. Keep complete training statistics separately.
+3. Animate new paths together at a readable pace. Hold the last pose and marker after each path ends. Fade each trace by how many newer flights have completed. Evict the oldest on overflow. If completions arrive faster than playback, prioritize the latest window and terminal markers over finishing every animation.
+4. Display the landing count and denominator for the visible window alongside the full generation's landing rate and mean score. Label partial generations. The short window can overrepresent quick crashes. Use full-generation metrics to assess progress.
+5. On pause or stop, retain the final training snapshot for inspection alongside the separate evaluation mode. Resume with that session's history. Clear the visual buffer on a new run, file load, or incompatible scene change. Ignore obsolete worker messages. Headless training bypasses capture entirely.
+
+**Under load**, first reduce decorative effects and redraw frequency, then simplify paths and older rockets. Preserve outcome locations, order, and full metrics. Keep an off switch for benchmarking. Do not slow the simulation to synchronize with the animation.
+
 ## Rocket art and effects
 
-- Draw an original high-resolution rocket with a clear nose, contrasting fins, and visible landing legs. Export a transparent body sprite and rotate it around the simulated center of mass. Keep the collision shape independent of the artwork.
+- For the initial 2D candidate, draw an original high-resolution rocket with a clear nose, contrasting fins, and visible landing legs. Export a transparent body sprite and rotate it around the simulated center of mass. Keep the collision shape independent of the artwork.
 - Anchor a separate animated exhaust sprite at the nozzle. Use throttle for flame length and gimbal angle for direction. Pack animation frames into a [sprite sheet](https://doc.qt.io/qt-6/qml-qtquick-sprite.html).
 - Build the sky and terrain as separate background layers. Keep the pad distinct from the ground, and scale the scene with the window without stretching the rocket.
 - Add a short fading trail, a pad shadow, and a small burst of dust at touchdown. Cap particle counts and compare playback with effects on and off. Keep the pad edges and telemetry readable at the smallest supported window size.
@@ -106,31 +138,28 @@ The first test machine runs Windows 11 Pro with a Ryzen 9 5900X and Radeon RX 67
 | Question | How to test it |
 | --- | --- |
 | Does training improve? | Compare five runs after warm-up per version with the same seeds, settings, and workload. Aim for twice the original median simulation steps per second. Also report games per second, landing rate, and mean score so quicker crashes cannot masquerade as improvement. |
-| Does the GPU help training? | Compare end-to-end CPU and available GPU runs with the default 8–40–8 network and a larger one. Include data transfers. If no compatible training backend is available, record that limitation and use CPU training. |
+| What does the live view cost? | Compare CPU training headless, window open with history disabled, capture only, and full display at 10, 15, and 20 traces. Record steps per second, frames, peak memory, and dropped display updates. |
 | Does playback stay smooth? | Target 60 frames per second at 1920 × 1080. Aim for 95% of frames within 16.7 ms with effects, charts, and network visible. Check resizing and larger networks separately. |
 | Does it feel lightweight? | Measure installed size, cold launch time, and idle memory against the original. During training, aim for visible button feedback within 100 ms even when a pause must wait for a generation to finish. |
 
 ### Make the comparison reproducible
 
-Use the same recorded actions for physics timing and the same initial weights for trainer comparisons. As a starting workload, use five seeds (11–15), one warm-up generation excluded from timing, and ten measured generations of 32 games per seed. Test both the default model and a 64–64 model. Compare the original and candidate on the same device first. Run headless and with the window open to separate the interface cost. Record raw timings and variability alongside medians.
+Use the same recorded actions for physics timing and identical fresh weights within the new trainer and matched seeds for comparisons with the original. As a starting workload, use five seeds (11–15), one warm-up generation excluded from timing, and ten measured generations of 32 games per seed. Test both the default model and a 64–64 model. Compare the original and candidate on the same device first. Run headless and with the window open to separate the interface cost. Record raw timings and variability alongside medians.
 
 Compare models on a shared set of unseen starting conditions. Report crashes, offscreen losses, and timeouts as well as landings. Investigate any drop in landing rate before claiming a speed improvement. A short benchmark cannot establish long-term learning quality.
 
 For playback, record one minute of the same flight sequence with effects disabled and enabled. Log the slowest frames as well as the 95th percentile. Measure button feedback separately from the time to finish a generation. Record the build, display scaling, and actual graphics and training devices for each run.
 
-## Decisions for the project owner
+## Experiments and review cycle
 
-These are proposed defaults. Record changes in the [instruction log](README.md) before the plan review.
+| Experiment | Evidence to bring to Stage 07 |
+| --- | --- |
+| Python versus compiled physics | Trace agreement, physics time and total CPU training throughput including data conversion. |
+| Qt Quick and alternative renderers | Compare frame times, input latency, display lag, and training throughput using identical flights and window dimensions. Try another toolkit if Qt misses the goals. |
+| Realistic 2D, instrumented 2D, and 3D | Compare visual clarity and performance with the same 15 flights. Compare 10 and 20 on the leading options. Favor the clearest view among those with equivalent training speed. |
+| Memory and distribution | Measure idle and peak memory, growth across repeated runs, packaged and installed sizes, offline launch time, and cost of bundled dependencies. |
+| Optional Stage 07 device trial | Keep CPU as the shipping configuration. If a compatible test backend is available, benchmark CPU and GPU separately in a test build using the same models and workload, including transfers and simultaneous rendering. Otherwise record the gap. |
 
-| ID | Question | Recommended starting point | Why it matters |
-| --- | --- | --- | --- |
-| D1 | Should learners rebuild the core or adapt the existing implementation? | Rebuild it in small lessons and use the original as a reference for tests. | Reusing the trainer is quicker but gives learners fewer opportunities to implement PPO. |
-| D2 | Which Windows machines must the first release support? | Windows 11 x64, including laptops with integrated graphics. Use the development PC for speed targets. | Additional Windows versions, Arm devices, or minimum hardware change packaging and testing. |
-| D3 | Must first launch work offline? | Offer a self-contained Windows folder with a launcher. | An offline download is larger. A smaller bootstrapper needs network access on first use. |
-| D4 | Should new saves also open in the original application? | Import and resume existing compatible sessions. Let the new application use its own versioned format for new saves. | Two-way compatibility adds export tests and limits format changes. |
-| D5 | If speed conflicts with teaching clarity, which wins? | Keep the readable implementation and treat twice the training speed as a stretch goal. | A mandatory speed target could justify a second implementation in compiled code. |
-| D6 | Which art direction should guide the sprites? | A detailed 2D side view with a realistic rocket and restrained effects. | A stylized look or 3D direction changes the art workflow. The final sprite design can wait until H. |
+Calculate display overhead as `100 × (1 − visible steps/s ÷ history-off steps/s)` for matched runs. Report the headless comparison too. Repeat runs to separate measurement noise from consistent losses. Rank correct designs by throughput. The 2× speed and 60 FPS figures are experimental targets, not guarantees or ceilings.
 
-**Questions for measurement** — Stage 06 will determine the faster training device, whether compiled physics is worth maintaining, and whether Qt meets the graphics and packaging goals. The first comparison keeps PyTorch constant. This reduces migration risk but does not establish that PyTorch is the smallest or fastest possible runtime.
-
-**Next — [Stage 05](05-plan-review.md).** Challenge the proposed stack, the packaging cost, and the performance targets before coding. Decide which measurements would justify switching platforms.
+**Next** — [Stage 05](05-plan-review.md) reviews the plan before implementation. At [Stage 07](07-code-review.md), use measured results to reopen the affected phases, plan changes, rerun the comparisons, and review again. Keep CPU training unless a subsequent decision changes it.

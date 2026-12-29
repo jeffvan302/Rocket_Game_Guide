@@ -21,7 +21,7 @@ Start with [Stage 01](Instructions/01-connect-to-github.md) to try this workflow
 | [03 · Define requirements](Instructions/03-requirements.md) | List what the game and guide should do. | Each item describes one outcome in a short sentence. |
 | [04 · Plan the implementation](Instructions/04-implementation-plan.md) | Compare platforms and plan the simulator, training, and graphics. | Each major choice has a reason and a way to test it. |
 
-**Current stage — 04 · Implementation plan.** Review the [six open decisions](Instructions/04-implementation-plan.md#decisions-for-the-project-owner) and [acceptance checklist](Instructions/04-acceptance-checklist.md) before proceeding. The project currently contains documentation only.
+**Stage 04 decisions recorded.** The [implementation plan](Instructions/04-implementation-plan.md#confirmed-decisions) now targets a self-contained Windows 11 x64 build. Learners will see recent rockets land and crash while CPU training continues. Next comes the [critical plan review](Instructions/05-plan-review.md). No application code or benchmark results exist yet.
 
 ## What comes next
 
@@ -41,4 +41,5 @@ These lesson ideas follow the [Rocket Lander requirements](Instructions/03-requi
 | Judge a landing | Conditions and tests | Change touchdown speed or angle and check when a landing becomes a crash. |
 | Reward a flight | Functions and data | Change one reward and observe how it affects the score for the same flight. |
 | Train a pilot | Reinforcement learning | Train over batches of flights and watch the network learn to control throttle and steering. |
+| Read flight history | Rolling windows and visualization | Watch the last 15 flights fade as new ones arrive. Compare what you see with the landing rate for the whole generation. |
 | Compare pilots | Evaluation and debugging | Run the current and best models from the same starting conditions. Does a higher score always mean more safe landings? |

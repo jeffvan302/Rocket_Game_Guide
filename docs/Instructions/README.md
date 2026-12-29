@@ -68,7 +68,18 @@ See [Stage 03 · Requirements R04–R07](03-requirements.md). The idea that a sm
 
 1. Give each [implementation phase](04-implementation-plan.md#delivery-sequence) a deliverable and an exit check.
 2. Map the guide goals and all 53 original items to [acceptance checks](04-acceptance-checklist.md).
-3. List the [decisions for the project owner](04-implementation-plan.md#decisions-for-the-project-owner) separately from questions that measurements can answer.
+3. List the [decisions for the project owner](04-implementation-plan.md#confirmed-decisions) separately from questions that measurements can answer.
+
+## 010 · Confirm the build and show learning in progress
+
+This updates entries 007–009. See the [confirmed decisions](04-implementation-plan.md#confirmed-decisions) and [training display](04-implementation-plan.md#recent-flight-display).
+
+1. Rebuild from scratch for Windows 11 x64. Include all runtime dependencies for offline use.
+2. Start with fresh models and a new session format. Leave legacy imports and exports out.
+3. Prioritize maximum training performance. Use CPU neural networks now. Allow a separate CPU/GPU comparison at code review.
+4. Demonstrate learning during training using multiple recently completed flights. Show crashes and landings and fade older rockets as new flights arrive.
+5. Compare realistic 2D, instrumented 2D, or 3D according to their measured performance. Test Python and compiled physics, graphics speed, memory, package size, and Qt Quick suitability.
+6. Revisit the evidence at Stage 07 and plan another iteration for the remaining trade-offs.
 
 ## How to record the next instruction
 

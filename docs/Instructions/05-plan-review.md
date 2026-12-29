@@ -10,11 +10,11 @@ For example, a pilot might earn points for staying airborne without ever landing
 
 ## Points to challenge for Rocket Lander
 
-- Review the [owner's choices](04-implementation-plan.md#decisions-for-the-project-owner). Check that the teaching approach and expected performance can coexist. Identify which features still have no evidence on the minimum machine.
-- The comparison holds PyTorch constant. Compare the cost of packaging it with the cost of migrating existing models before treating it as a permanent choice.
-- Check whether the default and larger test networks represent the way learners will use the application. Decide what loss of learning quality, if any, would invalidate a speed result.
-- The [original loader](https://github.com/jeffvan302/ml_rocket_lander/blob/9a36f086a161f904ce572b5d0fdb6e85c180ba0b/rocket_lander/training.py#L905) uses unrestricted loading. Follow [PyTorch's file trust guidance](https://docs.pytorch.org/docs/2.16/generated/torch.load.html) for legacy sessions. Plan a restricted reader for normal use, reject unsupported files, and avoid automatic retries with unrestricted loading.
-- Check the [acceptance checklist](04-acceptance-checklist.md) for gaps between the written requirements and actual reference behavior. Flag differences for a decision before preserving or changing them.
+- Review the [confirmed scope](04-implementation-plan.md#confirmed-decisions). CPU training is settled for this iteration. GPU rendering remains available. Verify that the offline Windows package needs no GPU compute runtime.
+- **The rolling view can mislead learners.** A burst of quick crashes can fill it while longer flights are still running. Check that it shows real completion order and that the complete generation statistics remain visible. Ask whether fading obscures failure locations.
+- **A separate worker still consumes CPU and memory.** Check that trace sampling, copying and drawing are bounded. Require an off, capture-only, and full-display comparison before claiming negligible overhead. If training outpaces animation, preserve the latest results and skip stale frames.
+- **Fresh saves remove the migration constraint.** Compare runtime and packaging costs on their merits. Validate new file schemas, prevent partial writes, and reject unknown formats without attempting to load legacy objects.
+- **Maximum speed needs a fair comparison.** Compare matched workloads and hold learning quality constant. A change that ends flights earlier by crashing is not an improvement. Include the [experiments](04-implementation-plan.md#experiments-and-review-cycle) and [acceptance checks](04-acceptance-checklist.md) in the review.
 
 ## What to report at both reviews
 

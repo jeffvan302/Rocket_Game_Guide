@@ -1,6 +1,6 @@
 # Stage 04 · Acceptance checklist
 
-Return to the [implementation plan](04-implementation-plan.md). This checklist covers [reference revision 9a36f08](https://github.com/jeffvan302/ml_rocket_lander/blob/9a36f086a161f904ce572b5d0fdb6e85c180ba0b/project_requirements.md). The original item numbers and the new guide's R01–R07 identifiers are separate.
+Return to the [implementation plan](04-implementation-plan.md). This checklist covers [reference revision 9a36f08](https://github.com/jeffvan302/ml_rocket_lander/blob/9a36f086a161f904ce572b5d0fdb6e85c180ba0b/project_requirements.md). The original item numbers and the new guide's R01–R10 identifiers are separate.
 
 **All checks are pending.** The phase identifies where the check starts. Repeat integrated checks on the packaged build. For every result, record the build revision, setup, expected and observed behavior, pass/fail/blocked status, and a link to evidence. A blocked check stays open. Record an agreed replacement for any changed technology constraint.
 
@@ -11,10 +11,24 @@ Return to the [implementation plan](04-implementation-plan.md). This checklist c
 | R01 | I | A beginner can explain a flight step and change one parameter using the guide. |
 | R02 | C–I | Predict the effect of a reward change and compare score and landing rate over matched runs. |
 | R03 | A–I | Reproduce setup, training, and resume from the documented commands and Git revisions. |
-| R04 | A, I | Launch both modes on each agreed Windows target. Distribute Windows builds only. |
-| R05 | A–I | Complete the 53 checks below and verify existing trained sessions on the release candidate. |
-| R06 | E, I | Compare end-to-end throughput, outcomes, memory, and device choice against the original. |
+| R04 | A, I | Launch both modes offline on clean Windows 11 x64 with no separate runtime or network downloads. Check integrated graphics. |
+| R05 | A–I | Verify the rebuild uses no original implementation or trained weights. Account for all 53 reference items, including the explicit changes to 39 and 48. |
+| R06 | E, I | Compare end-to-end CPU throughput, outcomes, memory, and packaged size against the original. |
 | R07 | G–I | Capture frame times, input latency, resize behavior, and readable playback with effects enabled. |
+| R08 | D, I | Start with fresh weights and round-trip a new session. Reject legacy formats without changing active state. |
+| R09 | C, I | Verify CPU inference, evaluation and updates even on a GPU-capable machine. Repeat without GPU compute packages. |
+| R10 | G, H | Complete the live history checks below and report the cost of the display relative to both headless and history-off runs. |
+
+## Live history checks
+
+Use the [recent flight display design](04-implementation-plan.md#recent-flight-display). These test cases assume the proposed 15-flight capacity.
+
+- [ ] After 5 generations of 10 flights, verify IDs 36–50 in completion order, including the final five from generation 4. Confirm 50 is brightest, older flights are progressively fainter, and 35 is gone. Repeat at capacities 10 and 20.
+- [ ] Complete several parallel flights out of launch order. Check that their paths and final poses match recorded coordinates and their own outcomes. Distinguish all four results even without color. Additional PPO passes must leave the count unchanged.
+- [ ] Simulate a slow renderer, minimize the window, then restore it. Verify bounded memory, no backlog of obsolete frames, recovery to the latest window, and no lost training results.
+- [ ] Replay a mixed sequence with a known landing count. Validate the visible denominator before the window fills, along with separate full-generation, partial-generation, and evaluation totals.
+- [ ] Pause, inspect the final snapshot, evaluate either model, then resume. Confirm evaluation contributes no training traces. Restart and load another session while stale updates are pending. Check that old traces do not reappear.
+- [ ] With fixed CPU inputs and seeds, compare training with capture off, capture only, and the full display. Compare actions, rewards, model updates, and outcomes within declared tolerances. Include the cost of simultaneous completions and a long run for memory growth.
 
 ## Reference checks
 
@@ -58,7 +72,7 @@ Return to the [implementation plan](04-implementation-plan.md). This checklist c
 | 36 | B | Reject reversed spawn bounds, invalid positive quantities, bad gravity lists, oversized pads, invalid landing limits, and unsupported activations before training. |
 | 37 | F | Show a blocking error and a warning separately. Only the error prevents a run. Repeat from the command line. |
 | 38 | H | Inspect the rocket, thrust, pad, trail, telemetry, session state, and active gravity in a recorded flight across window sizes. |
-| 39 | G | Confirm the flight animation pauses during training while the charts and actor view update after each generation. |
+| 39 | G | **Replaced by R10.** Show recent actual flights during training. Verify charts and actor view still refresh each generation. |
 | 40 | G | Compare landing rate, best score, and mean score for each plotted generation against stored history. |
 | 41 | G | Count the input, hidden, and output nodes in the actor view for the default model and a larger custom model. |
 | 42 | G | Show fixed weights of different magnitudes. Check that stronger connections are visibly emphasized. |
@@ -67,7 +81,7 @@ Return to the [implementation plan](04-implementation-plan.md). This checklist c
 | 45 | B | Compare all 13 observation components and their order with a known reference flight, including angles, fuel, step count, velocities, and pad-relative distances. |
 | 46 | D | Round-trip both models, optimizer when available, complete settings, history, best metrics, both normalization states, and metadata. |
 | 47 | D | Check schema, timestamp, generation count, total flights and steps, best metrics, latest and best summaries, and resume capability against the run. |
-| 48 | D | Load a trusted older single-model file when supported. Verify fallback behavior and clearly report unavailable state. Never silently start fresh. |
+| 48 | D | **Retired by R08.** No legacy compatibility. Reject an unsupported format clearly and retain the active session. |
 | 49 | I | Run automated tests covering observations, flight steps, pooled gravity, short training, checkpoint round-trip, invalid settings, and resumed training. |
 | 50 | I | Run the four release checks below and retain command output, status, and the saved session used for resume. |
 | 51 | G | Keep the previous terminal result visible throughout the next flight until that flight ends. |
