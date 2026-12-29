@@ -21,7 +21,7 @@ Start with [Stage 01](Instructions/01-connect-to-github.md) to try this workflow
 | [03 · Define requirements](Instructions/03-requirements.md) | List what the game and guide should do. | Each item describes one outcome in a short sentence. |
 | [04 · Plan the implementation](Instructions/04-implementation-plan.md) | Compare platforms and plan the simulator, training, and graphics. | Each major choice has a reason and a way to test it. |
 
-**Current stage — 04 · Implementation plan.** The proposed platform and performance targets await critical review. The project currently contains documentation only.
+**Current stage — 04 · Implementation plan.** Review the [six open decisions](Instructions/04-implementation-plan.md#decisions-for-the-project-owner) and [acceptance checklist](Instructions/04-acceptance-checklist.md) before proceeding. The project currently contains documentation only.
 
 ## What comes next
 

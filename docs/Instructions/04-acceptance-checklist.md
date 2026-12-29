@@ -1,0 +1,86 @@
+# Stage 04 · Acceptance checklist
+
+Return to the [implementation plan](04-implementation-plan.md). This checklist covers [reference revision 9a36f08](https://github.com/jeffvan302/ml_rocket_lander/blob/9a36f086a161f904ce572b5d0fdb6e85c180ba0b/project_requirements.md). The original item numbers and the new guide's R01–R07 identifiers are separate.
+
+**All checks are pending.** The phase identifies where the check starts. Repeat integrated checks on the packaged build. For every result, record the build revision, setup, expected and observed behavior, pass/fail/blocked status, and a link to evidence. A blocked check stays open. Record an agreed replacement for any changed technology constraint.
+
+## Guide and Windows goals
+
+| Goal | Phase | Evidence to collect |
+| --- | --- | --- |
+| R01 | I | A beginner can explain a flight step and change one parameter using the guide. |
+| R02 | C–I | Predict the effect of a reward change and compare score and landing rate over matched runs. |
+| R03 | A–I | Reproduce setup, training, and resume from the documented commands and Git revisions. |
+| R04 | A, I | Launch both modes on each agreed Windows target. Distribute Windows builds only. |
+| R05 | A–I | Complete the 53 checks below and verify existing trained sessions on the release candidate. |
+| R06 | E, I | Compare end-to-end throughput, outcomes, memory, and device choice against the original. |
+| R07 | G–I | Capture frame times, input latency, resize behavior, and readable playback with effects enabled. |
+
+## Reference checks
+
+| Item | Phase | Expected evidence |
+| --- | --- | --- |
+| 1 | A | Launch the Windows build as a standard user without a separate Python installation. Record the replacement for the original development entry point. |
+| 2 | F | Exercise default startup, explicit GUI startup, GUI load, headless training, headless resume, and smoke mode. Check seed, save, load, game, and generation arguments and errors. |
+| 3 | A | Install pinned dependencies in a clean development environment and reproduce the build from the documented commands. |
+| 4 | A | Record the chosen runtime and PyTorch versions. Verify a CPU training step. Document any change from the reference Python 3.12 environment. |
+| 5 | A | Open the replacement desktop toolkit on Windows. Exercise drawing, controls, resizing, and shutdown. Record the deliberate change from Tkinter. |
+| 6 | B | Verify the simulator, settings validation, and learner can run without importing desktop widgets. Keep drawing independent of editing controls. |
+| 7 | C | Run isolated command-line tests for environment, model, and training components, including their imports without a display. |
+| 8 | B | Replay free flight and a powered descent in the custom environment. Check positions and velocities against recorded traces. |
+| 9 | B | Sample seeded starts across position, height, velocity, and angle. Compare their spread with the baseline and replay known recoverable starts. |
+| 10 | B | Sweep throttle and steering from one limit through intermediate values to the other. Check thrust, rotation, and fuel effects. |
+| 11 | C | Check two continuous actor actions and one critic value per sample. Verify both models update and losses stay finite. |
+| 12 | C | Run several simultaneous flights of unequal length. Verify that observations, actions, and rewards stay with the correct flight after others end. |
+| 13 | C | Compare normalized values for identical observations in training and playback. Evaluation must leave the learned statistics unchanged. |
+| 14 | C | Request pause and stop separately mid-generation. Verify pause finishes the generation and stop finishes only already active episodes. |
+| 15 | C | Give a partial generation a higher score and landing rate. Verify the best weights, metrics, and normalization stay unchanged. |
+| 16 | C | Train past an earlier peak and confirm distinct current and best snapshots remain selectable. |
+| 17 | C | Rank controlled results by landing rate first. Use mean score to break ties and verify that a high score cannot override a lower landing rate. |
+| 18 | D | Open a saved session, resume for one more generation, and verify that its history continues. |
+| 19 | D | Compare both sets of weights and normalizers, available optimizer state, history, best metrics, and interface settings before and after loading. |
+| 20 | D | Resume separately after changing physics, a reward, and a penalty. Use an unchanged architecture. |
+| 21 | D | Check the first resumed step uses the new settings and loaded current model, even if the best model was last displayed. |
+| 22 | G | Watch multiple automatic flights while paused and after training. Verify that selecting another model changes the policy used for playback. |
+| 23 | F | Resize the window and right panel. Keep controls on the left, flight above charts in the center, and network on the right. |
+| 24 | F | Reach every session, model, PPO, layer, physics, landing, and scoring control with vertical scrolling alone, including compact mode. |
+| 25 | F | Use the start, resume, pause, and stop buttons. Verify pending and completed states correspond to worker events. |
+| 26 | F | Switch between current and best, save, and reload. Verify the selected model and settings reach playback and the network view. |
+| 27 | F | Add and remove layers, edit widths and individual activations, and change the output activation. Check the resulting model shape. |
+| 28 | C | Verify default hidden widths 8, 40, 8 with ReLU and a tanh actor output. |
+| 29 | F | Change each of the 13 PPO controls in reference item 29 independently. Verify the worker receives each value and the session restores it. |
+| 30 | F | Exercise every physics and landing field in item 30, including world size, timing, forces, fuel, rotation, geometry, limits, and spawn ranges. |
+| 31 | F | Apply physics during evaluation and observe the new values without restarting the app. |
+| 32 | D | For compatible edits, compare both models, optimizer, normalization, and history immediately before and after applying settings. |
+| 33 | F | Toggle between fixed and pooled gravity. Confirm the correct input is active and accepts the configured list. |
+| 34 | B | For training and evaluation, sample new flights with multiple gravity values. Check gravity stays fixed per flight and belongs to the configured set. |
+| 35 | F | Edit each of the 19 rewards and penalties in item 35. Use a flight that triggers the term, isolate its score contribution, and verify persistence. |
+| 36 | B | Reject reversed spawn bounds, invalid positive quantities, bad gravity lists, oversized pads, invalid landing limits, and unsupported activations before training. |
+| 37 | F | Show a blocking error and a warning separately. Only the error prevents a run. Repeat from the command line. |
+| 38 | H | Inspect the rocket, thrust, pad, trail, telemetry, session state, and active gravity in a recorded flight across window sizes. |
+| 39 | G | Confirm the flight animation pauses during training while the charts and actor view update after each generation. |
+| 40 | G | Compare landing rate, best score, and mean score for each plotted generation against stored history. |
+| 41 | G | Count the input, hidden, and output nodes in the actor view for the default model and a larger custom model. |
+| 42 | G | Show fixed weights of different magnitudes. Check that stronger connections are visibly emphasized. |
+| 43 | G | Measure idle redraws and resize cost with a large network. Confirm unchanged layouts are reused. |
+| 44 | G | Complete a generation, switch models, load a session, and resize separately. Verify the actor display refreshes in each case. |
+| 45 | B | Compare all 13 observation components and their order with a known reference flight, including angles, fuel, step count, velocities, and pad-relative distances. |
+| 46 | D | Round-trip both models, optimizer when available, complete settings, history, best metrics, both normalization states, and metadata. |
+| 47 | D | Check schema, timestamp, generation count, total flights and steps, best metrics, latest and best summaries, and resume capability against the run. |
+| 48 | D | Load a trusted older single-model file when supported. Verify fallback behavior and clearly report unavailable state. Never silently start fresh. |
+| 49 | I | Run automated tests covering observations, flight steps, pooled gravity, short training, checkpoint round-trip, invalid settings, and resumed training. |
+| 50 | I | Run the four release checks below and retain command output, status, and the saved session used for resume. |
+| 51 | G | Keep the previous terminal result visible throughout the next flight until that flight ends. |
+| 52 | G | Force a landing, crash, offscreen loss, and timeout. Check that each has a distinct visible result. |
+| 53 | G | Replay a known sequence of outcomes. Verify each increments exactly one counter and that a new watch session starts with fresh totals. |
+
+## Release checks for item 50
+
+Use the final executable name and test runner chosen during implementation. Record exact commands in the learner guide once they work.
+
+1. Run the built-in smoke test and require a successful exit.
+2. Run the complete automated test suite and investigate failed or skipped cases.
+3. Train headlessly for one generation of four games, save to a new session, and verify the output file.
+4. Load that same file into a fresh process and train for one additional generation of two games. Verify the original history remains and the new results were appended.
+
+**Review handoff** — Attach the results and benchmark data to [Stage 07](07-code-review.md). Report known differences, unsupported configurations, and remaining risks separately from passed checks.

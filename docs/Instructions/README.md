@@ -64,6 +64,12 @@ See [Stage 03 · Requirements R04–R07](03-requirements.md). The idea that a sm
 3. Favor a lightweight solution with strong graphics performance.
 4. Plan for original rocket sprites and effects, and measure their impact on performance.
 
+## 009 · Expand the phased plan and identify open decisions
+
+1. Give each [implementation phase](04-implementation-plan.md#delivery-sequence) a deliverable and an exit check.
+2. Map the guide goals and all 53 original items to [acceptance checks](04-acceptance-checklist.md).
+3. List the [decisions for the project owner](04-implementation-plan.md#decisions-for-the-project-owner) separately from questions that measurements can answer.
+
 ## How to record the next instruction
 
 Insert the next numbered entry above this section. Group related requests from the same message as numbered items. Link each entry to the stage it affects. Several instructions can contribute to one stage.
