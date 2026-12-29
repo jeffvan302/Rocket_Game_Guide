@@ -42,6 +42,12 @@ We're on the first step in [Stage 03 · Define requirements](03-requirements.md)
 2. Review the code for bugs, opportunities to improve performance, and security concerns where relevant.
 3. Identify and complete any remaining tests before closing development.
 
+## 006 · Challenge assumptions and processes at both reviews
+
+1. In [Stage 05](05-plan-review.md), question the assumptions and methods behind the implementation plan.
+2. In [Stage 07](07-code-review.md), revisit those assumptions and examine how development and testing actually worked.
+3. At both stages, give the user a candid assessment of the most important risks, alternatives, and recommended actions.
+
 ## How to record the next instruction
 
 Insert the next numbered entry above this section. Group related requests from the same message as numbered items. Link each entry to the stage it affects. Several instructions can contribute to one stage.
