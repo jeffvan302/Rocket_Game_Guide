@@ -11,7 +11,7 @@
 
 ## Performance experiments and next iteration
 
-1. Review the [experiment results](04-implementation-plan.md#experiments-and-review-cycle) for physics, renderer, art direction, memory, package size, and throughput. Compare the cost of 10, 15, and 20 flights against the history-off and headless runs. Check that the display still teaches what the model is learning.
+1. Revisit the [Stage 05 findings](05-plan-review.md#critical-findings) and [additional test results](04-acceptance-checklist.md#stage-05-review-checks). Review the [experiment results](04-implementation-plan.md#experiments-and-review-cycle) for physics, renderer, art direction, memory, package size, and throughput. Compare the cost of 10, 15, and 20 flights against the history-off and headless runs. Check that the display still teaches what the model is learning.
 2. Keep CPU as the default. A separate review build may compare neural CPU and GPU performance if supported. Include transfer costs, interference with rendering, and dependency size. Record missing evidence if the comparison cannot run. No automatic device change follows from a benchmark.
 3. Report the measured trade-offs and recommend what to retain or change. Return to Stage 04 for a focused follow-up plan, review the revised assumptions at Stage 05, and repeat the affected implementation phases and tests before another Stage 07 review.
 

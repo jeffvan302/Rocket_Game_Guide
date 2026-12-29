@@ -27,7 +27,7 @@ Use the same CPU training workload to compare renderers against the [requirement
 
 ## Delivery sequence
 
-We are still planning. Use the [confirmed decisions](#confirmed-decisions) and complete the [Stage 05 review](05-plan-review.md) before writing application code. The letters A–I identify work within Stage 06. They do not add stages to the guide.
+The [Stage 05 review](05-plan-review.md#decision-record) found Phase A ready. Resolve the scoring decision before C and the overload display decision before G. Keep the [confirmed decisions](#confirmed-decisions) in force. The letters A–I identify work within Stage 06. They do not add stages to the guide.
 
 Use the [acceptance checklist](04-acceptance-checklist.md) alongside this plan. It assigns each original requirement to a phase and describes how to verify it. The checks are planned, not executed.
 
@@ -36,6 +36,7 @@ Use the [acceptance checklist](04-acceptance-checklist.md) alongside this plan. 
 - Pin the [original project](https://github.com/jeffvan302/ml_rocket_lander/tree/9a36f086a161f904ce572b5d0fdb6e85c180ba0b) and record the Windows build, drivers, dependency versions, device, thread count, seeds, and settings. Run its tests and preserve failures separately from expected behavior.
 - Capture one successful flight and the three failure outcomes. Save starting states, actions, observations, scores, and terminal results. Record values as test data. Do not import any original code, weights, or sessions.
 - Package a minimal window with 15 overlapping placeholder flights, a chart, a representative network, and a separate worker. Check cold launch, idle memory, package size, resizing, and clean shutdown offline on a clean Windows 11 x64 machine before investing in the full UI.
+- Exercise the packaged worker with an actual CPU model update and replay recorded paths in bursts at 10, 150, and 1,000 completions per second. These are synthetic loads. Compare markers alone with a separate replay, logging missed frames, memory, and input latency. Test offline as a standard user on a clean machine. Document the integrated graphics machine, resolution, and scaling used, or label coverage unverified.
 
 **Exit check** — A second checkout can reproduce the baseline. The packaged sample runs without a separate Python install. If packaging or rendering fails, compare the smallest failing example with Win2D or Godot before changing platforms.
 
@@ -43,6 +44,7 @@ Use the [acceptance checklist](04-acceptance-checklist.md) alongside this plan. 
 
 - Separate settings, validation, flight physics, scoring, and observation generation from the interface. Use a fixed simulation time step. Document units, signs, action limits, input order, and how each reward contributes to a score.
 - Test seeded starts, gravity selection, fuel depletion, pad boundaries, angle and velocity limits, and simultaneous end conditions. Compare traces step by step against A and investigate the first divergence.
+- First learner exercise — calculate one step of free fall, then run it and explain the result. Verify the instructions on a clean checkout.
 
 **Exit check** — Replaying the four traces without graphics reproduces each outcome. Set numerical tolerances before comparing results. Explain any intentional difference. Repeat at different rendering speeds in H.
 
@@ -51,6 +53,8 @@ Use the [acceptance checklist](04-acceptance-checklist.md) alongside this plan. 
 - Implement actor and critic, observation normalization, batched flight collection, advantage calculation, and PPO updates. Let learners inspect a single flight before batching it with others.
 - Keep model selection and generation history independent of the UI. Define start, pause, resume, stop, finish, and failure transitions. Record what happens when a stop arrives during collection or an update.
 - Explicitly select the CPU and report the device for both training and evaluation. Keep device selection isolated so a later benchmark can use a different backend without changing the learning algorithm. Run one generation with four games, then a longer seeded run. Check finite losses, changing weights, and counts of completed games.
+- Decide [which controller earns the score](05-plan-review.md#decision-record) before coding selection. Record policy, normalization, settings, generation, and flight IDs. Preserve previous best models when rules change and compare results only under the same conditions. Keep evaluation randomness separate.
+- Add optional bounded flight capture here so E can measure it. Store compact per-generation metrics separately from model snapshots. Run the four-game lesson from a clean checkout before moving on.
 
 **Exit check** — A command-line run needs no display. Pausing completes the generation. Stopping starts no new flights and cannot promote a partial generation.
 
@@ -59,6 +63,7 @@ Use the [acceptance checklist](04-acceptance-checklist.md) alongside this plan. 
 - Define a versioned format for this build. Validate the schema and network dimensions before changing live state. Reject unsupported files without attempting legacy deserialization. Match each model to its own normalization statistics.
 - Save to a temporary file, verify it, then replace the destination. Test cancellation, a truncated file, an unsupported version, and a failed write. Keep the last valid session usable.
 - Change gravity and rewards independently, then resume. For incompatible network edits, explain the reset and offer to save or cancel first.
+- Save after a complete update, including a finalized partial generation on stop. Defer a mid-update request to that boundary and show its status. Restore optimizer, counters, settings, models, normalization, and training random streams together. Compare a continuous six-generation run with three generations followed by a reload and three more, on the same build and hardware. Investigate the first divergence. Reject incomplete restores without silently resetting state.
 
 **Exit check** — Reload a session created by the new application in a fresh process, compare predictions on fixed inputs, and run another generation. Confirm that history grows and the current model continues training even if the best model was displayed.
 
@@ -66,6 +71,7 @@ Use the [acceptance checklist](04-acceptance-checklist.md) alongside this plan. 
 
 - The [original loop](https://github.com/jeffvan302/ml_rocket_lander/blob/9a36f086a161f904ce572b5d0fdb6e85c180ba0b/rocket_lander/training.py#L643-L694) batches decisions but advances flights individually. Measure physics, normalization, CPU inference, trace capture, and PPO updates separately.
 - Benchmark Python, array-based Python, and a compiled implementation of the same physics step. Include conversion costs, keep the model on CPU, and choose the fastest repeatable end-to-end result. Repeat B–D after each change.
+- Repeat A with the actual trainer and bounded capture. Compare thread counts with history off, capture alone, and the prototype display. Rerun with the full interface in G. Investigate repeatable losses above the proposed 5% threshold and report the headless comparison separately.
 
 **Exit check** — Publish the before-and-after measurements, including unsuccessful experiments. Keep an optimization only if the gain repeats without breaking flight behavior, learning quality, or saved sessions.
 
@@ -79,6 +85,7 @@ Use the [acceptance checklist](04-acceptance-checklist.md) alongside this plan. 
 
 ### G · Show learning during training and evaluation
 
+- Resolve the [overload choice](05-plan-review.md#decision-record) using A and E. Label any separate replay with the flight ID and exclude it from live counts. Keep commands and final metrics independent of disposable display messages.
 - Display the [recent flight history](#recent-flight-display) during training. Update metrics, charts, and the network after every generation. Cache layout and redraw only changed content. Compare large and default networks.
 - While paused or finished, switch to continuous evaluation. Keep evaluation counters separate from training outcomes. Use the selected model and its normalization state. Show its telemetry, last outcome, and running counts. Test switching models, loading a session, and resizing while a flight is in progress.
 
@@ -86,6 +93,7 @@ Use the [acceptance checklist](04-acceptance-checklist.md) alongside this plan. 
 
 ### H · Finish the artwork and check responsiveness
 
+- Start with an instrumented 2D sketch. Compare representative 2D and 3D prototypes before producing finished assets for the selected view.
 - Add the [art layers](#rocket-art-and-effects) individually. Keep editable source art and document export sizes, pivots, and asset origins. Add a reduced-effects option if profiling shows a need.
 - Verify a clean first run on integrated graphics. Compare identical traces in realistic 2D, instrumented 2D, and a simple 3D view using the same 2D flight physics. Keep the controls and telemetry usable if advanced effects are disabled.
 - Compare identical recorded flights at different frame rates, DPI settings, and window sizes. Check text contrast, keyboard navigation, and whether a learner can read the touchdown result at a glance.
@@ -146,7 +154,7 @@ The first test machine runs Windows 11 Pro with a Ryzen 9 5900X and Radeon RX 67
 
 Use the same recorded actions for physics timing and identical fresh weights within the new trainer and matched seeds for comparisons with the original. As a starting workload, use five seeds (11–15), one warm-up generation excluded from timing, and ten measured generations of 32 games per seed. Test both the default model and a 64–64 model. Compare the original and candidate on the same device first. Run headless and with the window open to separate the interface cost. Record raw timings and variability alongside medians.
 
-Compare models on a shared set of unseen starting conditions. Report crashes, offscreen losses, and timeouts as well as landings. Investigate any drop in landing rate before claiming a speed improvement. A short benchmark cannot establish long-term learning quality.
+Compare trained and untrained models on a shared set of unseen starting conditions. Store actual starts independently of worker order. Keep these cases separate from model selection. Compare equal simulated step counts and equal wall time across seeds and gravity settings. Record the step budget, time budget, and acceptable variability from baseline runs before testing a candidate. An all-zero result requires a longer trial. Report crashes, offscreen losses, and timeouts as well as landings. Investigate any drop in landing rate before claiming a speed improvement. A short benchmark cannot establish long-term learning quality.
 
 For playback, record one minute of the same flight sequence with effects disabled and enabled. Log the slowest frames as well as the 95th percentile. Measure button feedback separately from the time to finish a generation. Record the build, display scaling, and actual graphics and training devices for each run.
 
@@ -162,4 +170,4 @@ For playback, record one minute of the same flight sequence with effects disable
 
 Calculate display overhead as `100 × (1 − visible steps/s ÷ history-off steps/s)` for matched runs. Report the headless comparison too. Repeat runs to separate measurement noise from consistent losses. Rank correct designs by throughput. The 2× speed and 60 FPS figures are experimental targets, not guarantees or ceilings.
 
-**Next** — [Stage 05](05-plan-review.md) reviews the plan before implementation. At [Stage 07](07-code-review.md), use measured results to reopen the affected phases, plan changes, rerun the comparisons, and review again. Keep CPU training unless a subsequent decision changes it.
+**Next** — Begin with Phase A when development starts. Follow the [Stage 05 decision record](05-plan-review.md#decision-record). At [Stage 07](07-code-review.md), use measured results to reopen the affected phases, plan changes, rerun the comparisons, and review again. Keep CPU training unless a subsequent decision changes it.

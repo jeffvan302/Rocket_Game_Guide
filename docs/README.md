@@ -20,12 +20,12 @@ Start with [Stage 01](Instructions/01-connect-to-github.md) to try this workflow
 | [02 · Set up the learning guide](Instructions/02-set-up-the-guide.md) | Organize the instructions and learn how to record a reproducible step. | You can follow the links from this page to each instruction and its checkpoint. |
 | [03 · Define requirements](Instructions/03-requirements.md) | List what the game and guide should do. | Each item describes one outcome in a short sentence. |
 | [04 · Plan the implementation](Instructions/04-implementation-plan.md) | Compare platforms and plan the simulator, training, and graphics. | Each major choice has a reason and a way to test it. |
+| [05 · Critical review](Instructions/05-plan-review.md) | Check the assumptions behind the plan. | Each significant finding has a decision or test. |
 
-**Stage 04 decisions recorded.** The [implementation plan](Instructions/04-implementation-plan.md#confirmed-decisions) now targets a self-contained Windows 11 x64 build. Learners will see recent rockets land and crash while CPU training continues. Next comes the [critical plan review](Instructions/05-plan-review.md). No application code or benchmark results exist yet.
+**Stage 05 review recorded.** Phase A can begin. Two [design choices](Instructions/05-plan-review.md#decision-record) remain before phases C and G. No application code or benchmark results exist yet.
 
 ## What comes next
 
-5. **[Critical review of the plan](Instructions/05-plan-review.md)** — Challenge the assumptions and proposed process. Recommend how to resolve open decisions before coding.
 6. **Development** — Implement the agreed requirements and test as you go.
 7. **[Code review](Instructions/07-code-review.md)** — Test earlier assumptions against the results. Examine how the code was built and tested, review bugs, performance and security, and complete outstanding tests.
 

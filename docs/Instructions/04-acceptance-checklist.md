@@ -30,6 +30,18 @@ Use the [recent flight display design](04-implementation-plan.md#recent-flight-d
 - [ ] Pause, inspect the final snapshot, evaluate either model, then resume. Confirm evaluation contributes no training traces. Restart and load another session while stale updates are pending. Check that old traces do not reappear.
 - [ ] With fixed CPU inputs and seeds, compare training with capture off, capture only, and the full display. Compare actions, rewards, model updates, and outcomes within declared tolerances. Include the cost of simultaneous completions and a long run for memory growth.
 
+## Stage 05 review checks
+
+These supplement the 53 reference items. Resolve the two [open choices](05-plan-review.md#decision-record) before applying their respective tests.
+
+- [ ] **A, E, G · Load.** Stress the display with simultaneous completions and a deliberately slow consumer. Confirm the latest window recovers, controls still work, and a separate replay never changes counts. Compare overhead with history off and with headless training.
+- [ ] **C · Attribution.** Force an update that changes the controller's outputs. Use a fixture where the pre-update and post-update models rank differently. Confirm the saved winner matches the exact weights and normalization used for the winning measurement. Verify that a change to gravity or rewards preserves earlier winners without mixing rankings.
+- [ ] **C · Learning math.** Check a two-step flight with rewards 1 and 2, zero value estimates, discount 0.5, and advantage decay 1. Before normalization, expect advantages 2 and 2. Confirm a following flight cannot affect them. Test single-step batches for finite updates and check the probability ratio is one before the first update on unchanged inputs and sampled actions.
+- [ ] **D · Continuity.** Compare six generations with a three-plus-three restart. Insert evaluation between runs. Verify the next starts, optimizer state, updates, metrics, and best selection within predeclared tolerances. A corrupt optimizer state must leave the running session intact.
+- [ ] **E · Learning quality.** Compare against the untrained and original controllers on held-out starts at equal step and time budgets. Report results by seed and gravity. Escalate inconclusive or degraded results.
+- [ ] **G, I · Memory.** Compare process memory and save size at 10, 100, and 1,000 generations and after repeated session resets. Account for history growth. Check that model copies and queued traces do not accumulate per generation.
+- [ ] **B, C, I · Teaching.** Verify a clean checkout can reproduce one predicted step and the four-game lesson before the final walkthrough.
+
 ## Reference checks
 
 | Item | Phase | Expected evidence |

@@ -81,6 +81,12 @@ This updates entries 007–009. See the [confirmed decisions](04-implementation-
 5. Compare realistic 2D, instrumented 2D, or 3D according to their measured performance. Test Python and compiled physics, graphics speed, memory, package size, and Qt Quick suitability.
 6. Revisit the evidence at Stage 07 and plan another iteration for the remaining trade-offs.
 
+## 011 · Review the phased plan critically
+
+1. Check the plan for gaps, conflicts, and assumptions before starting development.
+2. Record what is ready, which decisions need input, and what still requires experiments.
+3. Link findings to [Stage 05](05-plan-review.md) and the [additional checks](04-acceptance-checklist.md#stage-05-review-checks).
+
 ## How to record the next instruction
 
 Insert the next numbered entry above this section. Group related requests from the same message as numbered items. Link each entry to the stage it affects. Several instructions can contribute to one stage.
