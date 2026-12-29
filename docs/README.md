@@ -1,6 +1,6 @@
 # Rocket Game Guide
 
-Learn programming by building a rocket game one small step at a time. As the game takes shape, we'll use it to explore how a program can learn from examples.
+Learn programming by building a Windows rocket landing simulator and training a neural network to fly it. The rocket learns through trial and error, earning rewards and penalties for its actions.
 
 ## First, give your coding assistant a version control mandate
 
@@ -33,14 +33,12 @@ At both reviews, give the user a candid assessment. Lead with the most consequen
 
 ## Proposed learning path
 
-These lesson ideas are separate from the [draft requirements](Instructions/03-requirements.md). The programming language, game engine, and machine learning tools are still open.
+These lesson ideas follow the [Rocket Lander requirements](Instructions/03-requirements.md). The programming language and graphics toolkit are still open.
 
 | Lesson | Programming idea | Experiment |
 | --- | --- | --- |
 | Make the rocket move | Variables, functions, and loops | Track height and speed. Predict what happens after one step with the engine off, then check your prediction. |
-| Write a simple pilot | Conditions and tests | Use an `if` statement to decide when to fire the engine. Count successful landings over several starting conditions. |
-| Collect examples | Lists, records, and files | For each decision, save the height, speed, and action. Replay one flight to check that the records match the pilot's actions. |
-| Train a pilot | Inputs, labels, and prediction | Give a model height and speed as inputs. Ask it to predict the action the pilot took. Keep entire flights aside for testing before training. |
-| Compare the pilots | Evaluation and debugging | Check predictions on the flights you set aside. Then run both pilots from the same new starting conditions and compare landing success. |
-
-A model can copy most decisions and still crash if it misses a critical engine burn. That's why the last lesson measures both how often the pilots agree and how often each lands safely.
+| Judge a landing | Conditions and tests | Change touchdown speed or angle and check when a landing becomes a crash. |
+| Reward a flight | Functions and data | Change one reward and observe how it affects the score for the same flight. |
+| Train a pilot | Reinforcement learning | Train over batches of flights and watch the network learn to control throttle and steering. |
+| Compare pilots | Evaluation and debugging | Run the current and best models from the same starting conditions. Does a higher score always mean more safe landings? |

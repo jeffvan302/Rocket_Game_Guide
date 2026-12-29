@@ -2,7 +2,7 @@
 
 **Status — Planned.** Use this checklist once the code from Stage 06 is ready for review.
 
-- [ ] **Assumptions** — Revisit the [Stage 05 review](05-plan-review.md). Which assumptions did the results support or contradict? Which remain untested? For example, did high action accuracy translate into safe landings?
+- [ ] **Assumptions** — Revisit the [Stage 05 review](05-plan-review.md). Which assumptions did the results support or contradict? Which remain untested? For example, did higher scores translate into more safe landings?
 - [ ] **Process** — Repeat the documented steps from a fresh checkout. Look for missing instructions, manual fixes, or tests that could pass even when the feature fails. Explain how to prevent a repeat of each significant problem.
 - [ ] **Bugs** — Compare the code's behavior with each [requirement](03-requirements.md). Check common actions and edge cases, such as restarting the game twice in a row.
 - [ ] **Performance** — Look for unnecessary work that repeats every frame. If you find a slowdown, measure the same scenario before and after the fix.

@@ -6,7 +6,7 @@
 2. **Question the process.** Walk through the plan as a beginner. Where could someone get stuck, repeat work, or get a misleading result? Identify steps that could be simplified or tested earlier.
 3. **Review open decisions.** Compare realistic options against the same requirements. Recommend one, explain the trade-off, and flag any decision the user still needs to make.
 
-For example, if we train a rocket pilot, we might assume that copying the pilot's actions accurately means the rocket can land safely. A single missed engine burn could cause a crash. Plan to measure landing success on new flights as well as action accuracy.
+For example, a pilot might earn points for staying airborne without ever landing. Plan to compare landing rates as well as scores on the same set of new flights.
 
 ## What to report at both reviews
 

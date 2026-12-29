@@ -48,6 +48,15 @@ We're on the first step in [Stage 03 · Define requirements](03-requirements.md)
 2. In [Stage 07](07-code-review.md), revisit those assumptions and examine how development and testing actually worked.
 3. At both stages, give the user a candid assessment of the most important risks, alternatives, and recommended actions.
 
+## 007 · Define the Windows Rocket Lander project
+
+1. Use [ml_rocket_lander](https://github.com/jeffvan302/ml_rocket_lander/blob/9a36f086a161f904ce572b5d0fdb6e85c180ba0b/README.md) as the feature baseline and retain all existing functionality.
+2. Target Windows only and prioritize fast simulation and training.
+3. Improve the interface graphics and responsiveness.
+4. Leave the language open. Assess CPU and GPU performance separately for training and graphics.
+
+See [Stage 03 · Requirements R04–R07](03-requirements.md). The idea that a small network runs faster on the CPU remains an assumption to test.
+
 ## How to record the next instruction
 
 Insert the next numbered entry above this section. Group related requests from the same message as numbered items. Link each entry to the stage it affects. Several instructions can contribute to one stage.
