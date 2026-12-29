@@ -19,12 +19,12 @@ Start with [Stage 01](Instructions/01-connect-to-github.md) to try this workflow
 | [01 · Connect to GitHub](Instructions/01-connect-to-github.md) | Get a local copy of the project and check its connection to GitHub. | Git shows the expected repository and branch. |
 | [02 · Set up the learning guide](Instructions/02-set-up-the-guide.md) | Organize the instructions and learn how to record a reproducible step. | You can follow the links from this page to each instruction and its checkpoint. |
 | [03 · Define requirements](Instructions/03-requirements.md) | List what the game and guide should do. | Each item describes one outcome in a short sentence. |
+| [04 · Plan the implementation](Instructions/04-implementation-plan.md) | Compare platforms and plan the simulator, training, and graphics. | Each major choice has a reason and a way to test it. |
 
-**Current stage — 03 · Requirements.** We're collecting requirements for the first version. The project currently contains documentation only.
+**Current stage — 04 · Implementation plan.** The proposed platform and performance targets await critical review. The project currently contains documentation only.
 
 ## What comes next
 
-4. **Implementation plan** — Once the requirements are agreed, break the work into steps.
 5. **[Critical review of the plan](Instructions/05-plan-review.md)** — Challenge the assumptions and proposed process. Recommend how to resolve open decisions before coding.
 6. **Development** — Implement the agreed requirements and test as you go.
 7. **[Code review](Instructions/07-code-review.md)** — Test earlier assumptions against the results. Examine how the code was built and tested, review bugs, performance and security, and complete outstanding tests.

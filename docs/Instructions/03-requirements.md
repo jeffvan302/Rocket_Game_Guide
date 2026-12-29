@@ -1,6 +1,6 @@
 # Stage 03 · Define requirements
 
-**Status — Draft.** The goal is to train a neural network to land a rocket safely on a pad, watch it fly, and experiment with how it learns.
+**Status — Planning baseline.** The goal is to train a neural network to land a rocket safely on a pad, watch it fly, and experiment with how it learns.
 
 ## Game requirements
 
@@ -43,4 +43,4 @@ Agree on hardware, speed targets, and how to load the existing `.pt` files durin
 2. Give each new outcome the next available ID. Keep the ID when you revise the wording.
 3. Describe what the player or learner should be able to do in one sentence. Save technical choices for planning.
 
-**Checkpoint** — Read through the list together and agree on what belongs in the first version. Then move on to the [implementation plan and review](../README.md#what-comes-next).
+**Checkpoint** — Read through the list together and agree on what belongs in the first version. Then move on to the [implementation plan](04-implementation-plan.md).

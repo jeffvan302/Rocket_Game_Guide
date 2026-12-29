@@ -34,7 +34,7 @@ This expands instruction 001 and belongs at the beginning of [Stage 01](01-conne
 3. Review outstanding decisions and assumptions behind the plan.
 4. Begin coding after that review.
 
-We're on the first step in [Stage 03 · Define requirements](03-requirements.md).
+Start with [Stage 03 · Define requirements](03-requirements.md).
 
 ## 005 · Finish development with a code review
 
@@ -56,6 +56,13 @@ We're on the first step in [Stage 03 · Define requirements](03-requirements.md)
 4. Leave the language open. Assess CPU and GPU performance separately for training and graphics.
 
 See [Stage 03 · Requirements R04–R07](03-requirements.md). The idea that a small network runs faster on the CPU remains an assumption to test.
+
+## 008 · Compare platforms and plan the graphics
+
+1. Move to [Stage 04 · Implementation plan](04-implementation-plan.md).
+2. Compare languages and graphics platforms, including Unreal Engine, for the Windows application.
+3. Favor a lightweight solution with strong graphics performance.
+4. Plan for original rocket sprites and effects, and measure their impact on performance.
 
 ## How to record the next instruction
 

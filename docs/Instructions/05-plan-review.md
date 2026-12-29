@@ -1,6 +1,6 @@
 # Stage 05 · Critical review of the plan
 
-**Status — Planned.** Review the Stage 04 plan against the [requirements](03-requirements.md) before writing code.
+**Status — Planned.** Review the [Stage 04 plan](04-implementation-plan.md) against the [requirements](03-requirements.md) before writing code.
 
 1. **Challenge assumptions.** What must be true for the plan to work? For each important assumption, record the evidence, what would prove it wrong, and the cost of being wrong.
 2. **Question the process.** Walk through the plan as a beginner. Where could someone get stuck, repeat work, or get a misleading result? Identify steps that could be simplified or tested earlier.
