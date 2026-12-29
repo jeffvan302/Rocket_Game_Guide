@@ -36,6 +36,12 @@ This expands instruction 001 and belongs at the beginning of [Stage 01](01-conne
 
 We're on the first step in [Stage 03 · Define requirements](03-requirements.md).
 
+## 005 · Finish development with a code review
+
+1. Add [Stage 07 · Code review](07-code-review.md) as the final stage.
+2. Review the code for bugs, opportunities to improve performance, and security concerns where relevant.
+3. Identify and complete any remaining tests before closing development.
+
 ## How to record the next instruction
 
 Insert the next numbered entry above this section. Group related requests from the same message as numbered items. Link each entry to the stage it affects. Several instructions can contribute to one stage.

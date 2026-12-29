@@ -25,8 +25,9 @@ Start with [Stage 01](Instructions/01-connect-to-github.md) to try this workflow
 ## What comes next
 
 4. **Implementation plan** — Once the requirements are agreed, break the work into steps.
-5. **Review** — Identify decisions still to make and check the assumptions behind the plan.
-6. **Development** — Begin coding after the review.
+5. **Review decisions and assumptions** — Identify decisions still to make and check the assumptions behind the plan.
+6. **Development** — Implement the agreed requirements and test as you go.
+7. **[Code review](Instructions/07-code-review.md)** — Check for bugs, performance issues, and relevant security risks. Identify and run any remaining tests before marking development complete.
 
 ## Proposed learning path
 
