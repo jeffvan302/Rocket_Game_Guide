@@ -27,6 +27,15 @@ This expands instruction 001 and belongs at the beginning of [Stage 01](01-conne
 2. Show how learners can share their code or keep it private.
 3. Show how to continue development on another computer.
 
+## 004 · Define requirements before planning or coding
+
+1. Start with a short, itemized list of requirements.
+2. Once the requirements are agreed, write the implementation plan.
+3. Review outstanding decisions and assumptions behind the plan.
+4. Begin coding after that review.
+
+We're on the first step in [Stage 03 · Define requirements](03-requirements.md).
+
 ## How to record the next instruction
 
 Insert the next numbered entry above this section. Group related requests from the same message as numbered items. Link each entry to the stage it affects. Several instructions can contribute to one stage.

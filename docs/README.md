@@ -18,12 +18,19 @@ Start with [Stage 01](Instructions/01-connect-to-github.md) to try this workflow
 | --- | --- | --- |
 | [01 · Connect to GitHub](Instructions/01-connect-to-github.md) | Get a local copy of the project and check its connection to GitHub. | Git shows the expected repository and branch. |
 | [02 · Set up the learning guide](Instructions/02-set-up-the-guide.md) | Organize the instructions and learn how to record a reproducible step. | You can follow the links from this page to each instruction and its checkpoint. |
+| [03 · Define requirements](Instructions/03-requirements.md) | List what the game and guide should do. | Each item describes one outcome in a short sentence. |
 
-The project currently contains documentation only. There is no game or model to run yet.
+**Current stage — 03 · Requirements.** We're collecting requirements for the first version. The project currently contains documentation only.
+
+## What comes next
+
+4. **Implementation plan** — Once the requirements are agreed, break the work into steps.
+5. **Review** — Identify decisions still to make and check the assumptions behind the plan.
+6. **Development** — Begin coding after the review.
 
 ## Proposed learning path
 
-These are possible lessons. We'll add numbered instructions as we decide what to build. The programming language, game engine, and machine learning tools are still open.
+These lesson ideas are separate from the [draft requirements](Instructions/03-requirements.md). The programming language, game engine, and machine learning tools are still open.
 
 | Lesson | Programming idea | Experiment |
 | --- | --- | --- |
