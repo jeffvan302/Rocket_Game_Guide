@@ -75,7 +75,8 @@ struct Trainer{
     Array recent;
     std::function<bool()> stop=[](){return false;};
     std::function<void()> publish=[](){};
-    bool generation(){
+    using Optimizer=std::function<void(Model&,const Settings&,std::vector<Sample>&,Random&)>;
+    bool generation(const Optimizer& external={}){
         auto &c=s.c;auto &m=s.model;
         int gen=int(s.history.size())+1;
         // A separate deterministic stream per generation makes a saved boundary repeatable.
@@ -131,7 +132,7 @@ struct Trainer{
             // Copy before Adam changes a single weight.
             s.winners[group]=Winner{s.stats,m.weights,summary};
         }
-        m.optimize(c,all,rng);
+        if(external)external(m,c,all,rng);else m.optimize(c,all,rng);
         s.stats=next;
         s.steps+=all.size();s.flights+=done;
         s.history.append(summary);

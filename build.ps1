@@ -18,9 +18,10 @@ if ($LASTEXITCODE) {throw 'Build failed'}
 if ($Package) {
  $out=New-Item -ItemType Directory -Path "dist\Orbit" -Force
  Copy-Item build\Orbit.exe $out
+ Copy-Item "$Qt\plugins\platforms\qoffscreen.dll" (New-Item -ItemType Directory -Force "$out\platforms")
  & "$Qt\bin\windeployqt.exe" --release --no-translations --no-compiler-runtime --qmldir ui "$out\Orbit.exe"
  if ($LASTEXITCODE) {throw 'Deployment failed'}
- foreach($dll in 'c10','torch','torch_cpu','libiomp5md') { Copy-Item "$Torch\lib\$dll.dll" $out }
+ foreach($dll in 'c10','torch','torch_cpu','libiomp5md','uv') { Copy-Item "$Torch\lib\$dll.dll" $out }
  $crt=Get-ChildItem "$env:VCToolsRedistDir\x64" -Directory -Filter 'Microsoft.VC*.CRT' | Select-Object -First 1
  if (!$crt) {throw 'No Visual C++ redist'}
  Copy-Item "$crt\*.dll" $out

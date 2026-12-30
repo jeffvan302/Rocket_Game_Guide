@@ -1,5 +1,43 @@
 #include "tests/trainer.h"
 #include <iostream>
+#include "src/scope.h"
+#include <QQuickStyle>
+int gui(int argc,char **argv){
+    QQuickStyle::setStyle("Basic");
+    QGuiApplication app(argc,argv);
+    QCoreApplication::setOrganizationName("RocketGameGuide");
+    auto args=app.arguments();
+    Desk control;
+    desk=&control;
+    qmlRegisterType<Scope>("Orbit",1,0,"Scope");
+    QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty("lab",desk);
+    engine.load(QUrl("qrc:/ui/Main.qml"));
+    if(engine.rootObjects().isEmpty())return 2;
+    auto window=qobject_cast<QQuickWindow*>(engine.rootObjects().first());
+    if(args.contains("--load"))control.load(QUrl::fromLocalFile(QFileInfo(args.value(args.indexOf("--load")+1)).absoluteFilePath()));
+    if(args.contains("--preview")){
+        auto path=args.value(args.indexOf("--preview")+1);
+        QTimer::singleShot(650,&app,[&,path]{
+            auto frame=window->grabWindow();app.exit(frame.save(path)?0:3);
+        });
+    }
+    if(args.contains("--ui-test")){
+        QTimer::singleShot(300,&app,[&]{
+            auto cfg=control.config();cfg["generations"]=15;cfg["games"]=32;
+            control.begin(cfg);
+        });
+        QTimer::singleShot(1450,&app,[&]{
+            window->grabWindow().save("training.png");
+            control.interrupt(1);
+        });
+        QTimer::singleShot(4500,&app,[&]{
+            std::cout<<control.message.toStdString()<<" "<<control.session.flights<<" flights "<<control.recent.size()<<" traces"<<std::endl;
+            app.exit(!control.running&&control.session.flights&&control.recent.size()==15?0:4);
+        });
+    }
+    return app.exec();
+}
 
 int cli(QStringList args){
     auto opt=[&](QString key,QString fallback=QString()){
@@ -50,9 +88,16 @@ int cli(QStringList args){
     return 0;
 }
 int main(int argc,char **argv){
+
     try{
         cpuInit();
+        if(argc<2||QString(argv[1])=="gui"||QString(argv[1])=="--load"){
+            DWORD ids[2];
+            if(GetConsoleProcessList(ids,2)==1)FreeConsole();
+            return gui(argc,argv);
+        }
         QCoreApplication app(argc,argv);
+        if(app.arguments().value(1)=="--worker"&&argc==5)return worker(app.arguments());
         return cli(app.arguments());
     }catch(const std::exception& e){std::cerr<<e.what()<<std::endl;return 1;}
 }

@@ -1,0 +1,223 @@
+#include "scope.h"
+
+void Scope::landscape(double W,double H){
+    sky=QImage(qCeil(W),qCeil(H),QImage::Format_ARGB32_Premultiplied);
+    QPainter p(&sky);p.setRenderHint(QPainter::Antialiasing);
+    QLinearGradient dusk(0,0,0,H);
+    dusk.setColorAt(0,C("#060e22"));dusk.setColorAt(.52,C("#1d3056"));dusk.setColorAt(.78,C("#63466b"));
+    dusk.setColorAt(.93,C("#f79570"));dusk.setColorAt(1,C("#352338"));
+    p.fillRect(sky.rect(),dusk);
+    Random rng(824);
+    for(int i=0;i<W*H/650;i++){
+        int x=rng()%int(W),y=rng()%int(.82*H);
+        p.setPen(QPen(C(210,240,255,40+rng()%190),.5+(rng()%18)*.075,Qt::SolidLine,Qt::RoundCap));
+        p.drawPoint(x,y);
+        if(i%47==0){p.setPen(C(200,225,255,80));p.drawLine(x-3,y,x+3,y);p.drawLine(x,y-4,x,y+4);}
+    }
+    // A banded planet, atmospheric rim and tilted dust ring.
+    p.save();p.translate(W*.78,H*.29);p.rotate(-17);
+    double r=std::min(W*.112,H*.148);
+    QRadialGradient haze(0,0,2*r);haze.setColorAt(.4,C(132,163,255,92));haze.setColorAt(1,Qt::transparent);
+    p.setPen(Qt::NoPen);p.setBrush(haze);p.drawEllipse(P(),2*r,2*r);
+    p.setBrush(Qt::NoBrush);
+    for(int pass=0;pass<2;pass++){
+        for(int i=135;i<=203;i+=2){
+            double rx=r*i/100,ry=rx*.165;
+            p.setPen(QPen(C(203,182,228,i>176?45:16),1));
+            p.drawArc(QRectF(-rx,-ry,2*rx,2*ry),pass*180*16,180*16);
+        }
+        if(pass)break;
+        QPainterPath disk;disk.addEllipse(P(),r,r);p.save();p.setClipPath(disk);
+        QRadialGradient body(-r*.48,-r*.64,1.7*r);
+        body.setColorAt(0,C("#afa4d8"));body.setColorAt(.38,C("#7667ab"));body.setColorAt(.78,C("#303563"));body.setColorAt(1,C("#151f42"));
+        p.fillPath(disk,body);
+        for(double i=-r;i<r;i+=1.8){
+            p.setPen(QPen(C(255,200,182,5+rng()%32),1+rng()%4));
+            p.drawArc(QRectF(-1.6*r,i-r*.5,3.2*r,r*.55),180*16,180*16);
+        }
+        p.restore();p.setPen(QPen(C(220,220,255,200),1.5));p.drawArc(QRectF(-r,-r,2*r,2*r),40*16,110*16);
+    }
+    p.restore();
+    for(int i=0;i<4;i++){
+        C base=QList<C>{"#593f65","#362d54","#24243e","#111829"}[i];
+        QPolygonF mountains{{0,H}};
+        double y=0;
+        for(int j=0;j<=90;j++){
+            double x=W*j/90.;
+            y=.76+.055*i-.10*abs(j-45)/45.+.04*sin(.22*j+1.73*i)+.035*sin(.44*j+.8*i)+.022*(rng()%101)/100;
+            y=std::min(.96,y+.09*exp(-pow((j-45)/13.,2)));
+            mountains<<P(x,y*H);
+        }
+        mountains<<P(W,H);p.setPen(Qt::NoPen);p.setBrush(base);p.drawPolygon(mountains);
+        for(int j=1;j<90;j++){
+            p.setBrush(C(255,191,171,8+rng()%26));
+            if(mountains[j+1].y()>mountains[j].y())p.drawPolygon(QPolygonF{mountains[j],mountains[j+1],mountains[j]+P(19,H*.10)});
+        }
+    }
+    p.fillRect(QRectF(0,.93*H,W,.08*H),C("#101729"));
+    for(int i=0;i<200;i++){p.setPen(C(111,108,141,70));int x=rng()%int(W),y=H*(.94+.06*(rng()%100)/100.);p.drawLine(x,y,x+int(rng()%10),y);}
+}
+
+void Scope::scene(QPainter& p,double W,double H){
+    if(sky.width()!=qCeil(W)||sky.height()!=qCeil(H))landscape(W,H);
+    p.drawImage(P(),sky);
+    const auto &c=desk->session.c;
+    double ground=.93*H,s=std::min(.82*H/c.height,.93*W/(1.30*c.width));
+    double pad=c.pad*s*.5;
+    p.setPen(QPen(C(192,248,255,65),1,Qt::DashLine));p.drawLine(P(W/2,ground-10),P(W/2,H*.15));
+    for(int i=1;i<6;i++){
+        double y=ground-i*c.height*s/6;
+        p.setPen(C(181,208,239,115));p.drawLine(P(W-16,y),P(W-7,y));
+        label(p,W-49,y+4,QString::number(int(i*c.height/6))+"m",muted,10);
+    }
+    p.fillRect(QRectF(W/2-pad,ground,2*pad,6),C("#34495d"));
+    p.fillRect(QRectF(W/2-pad,ground-2,2*pad,3),mint);
+    for(int side:{-1,1}){
+        double x=W/2+side*pad;
+        p.setPen(QPen(C("#8ebac2"),2));p.drawLine(P(x,ground),P(x,ground-11));
+        p.setPen(Qt::NoPen);p.setBrush(mint);p.drawEllipse(P(x,ground-11),2.,2.);
+        p.setBrush(C(84,228,202,45));p.drawEllipse(P(x,ground-11),8.,8.);
+    }
+    label(p,W/2-20,ground+19,"PAD 01",mint);
+    auto map=[&](Array f){return P(W/2+f.at(0).toDouble()*s,ground-f.at(1).toDouble()*s);};
+    auto rocket=[&](Array frame,bool ghost,int event){
+        auto pos=map(frame);double power=frame.at(3).toDouble();
+        double length=std::max(12.,s*c.length);
+        p.save();p.translate(pos);p.rotate(frame.at(2).toDouble()*180/pi);
+        p.scale(length/48*std::clamp((c.beam/c.length)/.35,.5,2.),length/48);
+        p.setPen(Qt::NoPen);
+        if(power>.01&&!event){
+            p.save();p.translate(0,19);p.rotate(frame.at(4).toDouble()*12);
+            double plume=10+power*(47+3*sin(frame.at(5).toDouble()*2.7));
+            QLinearGradient jet(0,0,0,plume);jet.setColorAt(0,Qt::white);jet.setColorAt(.35,C("#ffc459"));jet.setColorAt(1,C(255,71,29,0));
+            p.setBrush(jet);p.drawPolygon(QPolygonF{{-5,0},{5,0},{7,12},{0,plume},{-7,10}});
+            p.restore();
+        }
+        p.setBrush(C("#303958"));p.drawRect(QRectF(-6,12,12,9));
+        for(int k:{-1,1}){
+            p.save();p.scale(k,1);
+            p.setPen(QPen(C("#d6e4f3"),1.5));p.drawLine(6,11,13,23);p.drawLine(10,23,16,23);
+            p.setPen(Qt::NoPen);p.setBrush(C("#ff6844"));p.drawPolygon(QPolygonF{{4,0},{12,12},{12,18},{4,14}});p.restore();
+        }
+        QLinearGradient shell(-8,0,8,0);shell.setColorAt(0,C("#93aece"));shell.setColorAt(.35,Qt::white);shell.setColorAt(1,C("#8497bb"));
+        QPainterPath hull;hull.moveTo(0,-24);hull.quadTo(-10,-17,-7,15);hull.lineTo(7,15);hull.quadTo(10,-17,0,-24);
+        p.fillPath(hull,shell);p.setBrush(C("#ff6944"));p.drawPolygon(QPolygonF{{0,-25},{-5,-15},{5,-15}});p.drawRect(QRectF(-7,8,14,4));
+        p.setPen(QPen(C("#233650"),2));p.setBrush(C("#42d7f1"));p.drawEllipse(P(0,-5),4.,4.);
+        p.restore();
+        if(event){
+            C col=event==1?mint:orange;
+            label(p,pos.x()+6,pos.y()-9,QStringList{"","OK","X",">","T"}[event],col,12);
+            if(!ghost&&event<=2){
+                p.setPen(QPen(C(255,205,140,145),1.4));
+                for(int i=0;i<13;i++)p.drawLine(pos+P(0,7),pos+P((i-6)*4,5-abs(sin(i))*13));
+            }
+        }
+    };
+    auto trace=[&](Array path,double until,C color,bool ghost,int event){
+        if(path.isEmpty()||path.at(0).toArray().size()!=9)return;
+        QPainterPath line;line.moveTo(map(path.first().toArray()));
+        Array last=path.first().toArray();
+        for(QJsonValue val:path){
+            Array f=val.toArray();
+            double step=f[5].toDouble();
+            if(step>until){
+                double prev=last[5].toDouble(),t=(until-prev)/(step-prev);
+                for(int k=0;k<3;k++){
+                    double d=f[k].toDouble()-last[k].toDouble();
+                    last[k]=last[k].toDouble()+t*(k==2?std::remainder(d,2*pi):d);
+                }
+                line.lineTo(map(last));event=0;break;
+            }
+            last=f;line.lineTo(map(f));
+        }
+        p.setBrush(Qt::NoBrush);p.setPen(QPen(color,ghost?1.3:1.8));p.drawPath(line);
+        rocket(last,ghost,event);
+        if(!ghost){
+            label(p,16,25,QString("ALT  %1 m     V/S  %2 m/s     FUEL  %3%").arg(last[1].toDouble(),0,'f',1).arg(last[7].toDouble(),0,'f',1).arg(qRound(last[8].toDouble()*100/c.fuel)),text,12);
+        }
+    };
+    bool playback=desk->running||desk->inspect;
+    if(!playback&&desk->watch){
+        trace(desk->evalFrames,1e9,mint,false,desk->watch->result);
+        label(p,16,46,QString("G  %1    X  %2    VX  %3    TILT  %4°").arg(desk->watch->g).arg(desk->watch->x,0,'f',1).arg(desk->watch->u,0,'f',1).arg(desk->watch->a*180/pi,0,'f',1),muted);
+    }else if(playback){
+        if(desk->mode==3||desk->recent.isEmpty()){
+            label(p,20,30,desk->mode==3?"TRAINING VIEW OFF":"WAITING FOR FIRST FLIGHTS",text);return;
+        }
+        if(desk->mode!=1){
+            int i=0;
+            for(QJsonValue v:desk->recent){
+                int e=v["result"].toInt();
+                p.setOpacity(.13+.87*(++i)/desk->recent.size());
+                trace(v["path"].toArray(),1e9,e==1?mint:orange,true,e);
+            }
+            p.setOpacity(1);
+        }
+        if(desk->mode!=0&&!desk->replay.isEmpty()){
+            const Object &v=desk->replay;
+            trace(v["path"].toArray(),desk->replayClock/c.dt,text,false,v["result"].toInt());
+            label(p,16,46,QString("%1   #%2   GEN %3    G %4").arg(desk->highlight?"HIGHLIGHT":"REPLAY").arg(v["id"].toInteger()).arg(v["gen"].toInt()).arg(v["gravity"].toDouble()),mint);
+        }else{
+            auto v=desk->recent.last().toObject();
+            label(p,16,24,QString("LATEST   #%1    GEN %2    G %3").arg(v["id"].toInteger()).arg(v["gen"].toInt()).arg(v["gravity"].toDouble()),mint);
+        }
+    }
+}
+void Scope::graph(QPainter& p,double W,double H){
+    auto rows=desk->display["chart"].toArray();
+    double lo=0,hi=1;
+    for(QJsonValue r:rows){lo=std::min(lo,r["mean"].toDouble());hi=std::max(hi,r["peak"].toDouble());}
+    for(int i=0;i<5;i++){
+        double y=10+(H-32)*i/4;
+        p.setPen(C("#243248"));p.drawLine(P(37,y),P(W-46,y));
+        label(p,1,y+4,QString::number(100-i*25)+"%",muted,10);
+        label(p,W-42,y+4,QString::number(hi-i*(hi-lo)/4,'f',0),muted,10);
+    }
+    if(rows.isEmpty()){
+        label(p,50,H*.45,"Start training to plot your first generation",muted);return;
+    }
+    int count=int(rows.size());
+    for(QString key:{"mean","peak","rate"}){
+        C col=key=="rate"?mint:key=="peak"?orange:blue;
+        QPainterPath plot;
+        for(int i=0;i<count;i++){
+            double v=rows.at(i)[key].toDouble();
+            if(key!="rate")v=(v-lo)/(hi-lo);
+            P pt(37+(W-86)*i/std::max(1,count-1),10+(1-v)*(H-32));
+            if(i)plot.lineTo(pt);else plot.moveTo(pt);
+            if(i==count-1){p.setBrush(col);p.setPen(Qt::NoPen);p.drawEllipse(pt,3.,3.);}
+        }
+        p.setPen(QPen(col,1.6));p.setBrush(Qt::NoBrush);p.drawPath(plot);
+    }
+    label(p,36,H-4,"GEN "+QString::number(rows.first()["generation"].toInt()),muted,10);
+    label(p,W-94,H-4,QString::number(rows.last()["generation"].toInt()),muted,10);
+}
+void Scope::network(QPainter& p,double W,double H){
+    QJsonValue net=desk->display.value("network");
+    Array sizes=net["sizes"].toArray(),links=net["links"].toArray();
+    if(sizes.isEmpty())return;
+    auto node=[&](int l,int n){
+        int count=sizes.at(l).toInt();
+        double spacing=std::min(28.,(H-56)/std::max(1,count-1));
+        return P(14+(W-28)*l/(sizes.size()-1),H*.5+(n-(count-1)*.5)*spacing);
+    };
+    for(int l=0;l<links.size();l++){
+        auto w=links.at(l).toArray();int in=sizes.at(l).toInt();
+        double scale=.0001;
+        for(auto v:w)scale=std::max(scale,abs(v.toDouble()));
+        for(int j=0;j<w.size();j++){
+            double v=w.at(j).toDouble(),t=abs(v)/scale;
+            if(w.size()>3000&&t<.72)continue;
+            C line=v>=0?mint:C("#ff8369");line.setAlphaF(.028+.54*t*t);
+            p.setPen(QPen(line,.45+t*.85));p.drawLine(node(l,j%in),node(l+1,j/in));
+        }
+    }
+    for(int l=0;l<sizes.size();l++){
+        int n=sizes.at(l).toInt();
+        label(p,node(l,0).x()-6,13,QString::number(n),muted);
+        double r=std::clamp(.35*(H-56)/n,.6,4.);
+        for(int j=0;j<n;j++){
+            p.setPen(QPen(l==0?blue:mint,1.2));p.setBrush(l==sizes.size()-1?mint:C("#183145"));p.drawEllipse(node(l,j),r,r);
+        }
+    }
+}

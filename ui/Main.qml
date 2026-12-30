@@ -1,0 +1,322 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQuick.Dialogs
+import Orbit
+
+ApplicationWindow {
+    id: root
+    title: "Orbit  /  Rocket Learning Lab"
+    width: Qt.application.arguments.indexOf("--preview")>=0 || Qt.application.arguments.indexOf("--ui-test")>=0 ? 1380 : Math.max(1080,Math.min(1440,Screen.desktopAvailableWidth-40))
+    height: Qt.application.arguments.indexOf("--preview")>=0 || Qt.application.arguments.indexOf("--ui-test")>=0 ? 880 : Math.max(660,Math.min(920,Screen.desktopAvailableHeight-56))
+    minimumWidth: 1080
+    minimumHeight: 660
+    visible: true
+    color: "#090f1a"
+    font.family: "Segoe UI"
+    font.pixelSize: 13
+    readonly property color bright: "#eaf2ff"
+    readonly property color faint: "#92a4bf"
+    readonly property color aqua: "#5ce8cc"
+    readonly property color peach: "#ffb076"
+    readonly property color borderTone: "#243149"
+    readonly property var stats: lab.data
+    readonly property bool busy: stats.running
+    property var draft: ({})
+    property int mode: 2
+    property int amount: 15
+    property bool best: false
+    property bool feature: false
+    property int tab: 0
+    property int netWidth: 288
+    property string editNote: ""
+    function reload() {
+        draft = JSON.parse(JSON.stringify(lab.config))
+        editNote = ""
+    }
+    function select() { lab.view(mode, amount, best, feature) }
+    function edit(k,v) { draft[k]=v; editNote="Unapplied edits" }
+    function pct(x) { return typeof x === "number" ? (100*x).toFixed(1)+"%" : "—" }
+    Component.onCompleted: {reload(); select()}
+    Connections { target: lab; function onConfigured() { root.reload() } }
+
+    component Txt: Text {
+        color: root.bright
+        font.family: "Segoe UI"
+        font.pixelSize: 13
+        verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideRight
+    }
+    component Cap: Txt {
+        color: root.faint; font.pixelSize: 11
+        font.weight: Font.DemiBold; font.letterSpacing: 1.05
+    }
+    component Card: Rectangle {
+        color: "#101a2a"; radius: 12
+        border.color: root.borderTone
+    }
+    component Key: Button {
+        id: btn
+        property bool accent: false
+        property bool selected: false
+        property bool small: false
+        property bool danger: false
+        implicitHeight: small ? 28 : 36
+        implicitWidth: label.implicitWidth+(small ? 18 : 26)
+        opacity: enabled?1:.42
+        hoverEnabled: true
+        background: Rectangle {
+            radius: 7
+            color: btn.accent ? (btn.down ? "#35b6a2" : btn.hovered ? "#91f6e0" : root.aqua)
+                : btn.selected ? "#214047" : btn.down ? "#2e4260" : btn.hovered ? "#263752" : "#18263a"
+            border.color: btn.activeFocus ? root.bright : btn.selected ? "#32776d" : btn.accent ? root.aqua : "#2b3b52"
+        }
+        contentItem: Txt {
+            id: label
+            text: btn.text; horizontalAlignment: Text.AlignHCenter
+            color: btn.accent ? "#062a2c" : btn.selected ? root.aqua : btn.danger ? "#ff9785" : root.bright
+            font.pixelSize: btn.small ? 12 : 13; font.weight: Font.DemiBold
+        }
+    }
+    component Entry: TextField {
+        id: field
+        implicitHeight: 29
+        padding: 5; leftPadding: 8; rightPadding: 8
+        font.family: "Consolas";font.pixelSize: 13
+        color: root.bright; selectionColor: "#246c67";selectByMouse: true
+        horizontalAlignment: TextInput.AlignRight
+        background: Rectangle {radius: 5; color:"#0b1322"; border.color: field.activeFocus?root.aqua:root.borderTone}
+    }
+    component Metric: ColumnLayout {
+        property string title
+        property string number
+        property color ink: root.bright
+        spacing: 2
+        Layout.fillWidth: true
+        Cap {text: parent.title}
+        Txt {text: parent.number; color:parent.ink; font.pixelSize:22; font.weight:Font.DemiBold}
+    }
+    component Divider: Rectangle {color: root.borderTone; Layout.preferredHeight:1; Layout.fillWidth:true}
+
+    FileDialog { id: saveFile; title:"Save session"; nameFilters:["Orbit sessions (*.orbit)"]; fileMode:FileDialog.SaveFile; defaultSuffix:"orbit"; onAccepted:lab.save(selectedFile) }
+    FileDialog { id: openFile; title:"Load session"; nameFilters:["Orbit sessions (*.orbit)"]; onAccepted:lab.load(selectedFile) }
+    Dialog {
+        id: reset; anchors.centerIn: parent
+        modal:true; title:"Start a fresh session?"
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        Label { text:"Current weights and history will be cleared. Save first to keep them." }
+        onAccepted: lab.apply(root.draft,true)
+    }
+    ColumnLayout {
+        anchors.fill:parent; anchors.margins:16;spacing:12
+        RowLayout {
+            Layout.fillWidth:true; Layout.preferredHeight:45; spacing:12
+            Canvas {
+                Layout.preferredWidth:42;Layout.preferredHeight:42
+                onPaint:{
+                    let q=getContext("2d")
+                    q.translate(21,21);q.rotate(-0.57);q.strokeStyle="#5ce8cc";q.lineWidth=2.7
+                    q.beginPath();q.arc(0,0,13,0,2*Math.PI);q.stroke()
+                    q.scale(1,.32);q.beginPath();q.arc(0,0,21,0,2*Math.PI);q.stroke();q.resetTransform()
+                }
+            }
+            Txt {text:"ORBIT";font.pixelSize:23;font.letterSpacing:4;font.weight:Font.Bold}
+            Rectangle {Layout.preferredWidth:1;Layout.preferredHeight:24;color:root.borderTone}
+            Txt {text:"Rocket Learning Lab";font.pixelSize:15;color:root.faint}
+            Item {Layout.fillWidth:true}
+            Cap {text:"CPU   /   PPO";color:root.aqua}
+            Key {text:"New";enabled:!root.busy;onClicked:reset.open()}
+            Key {text:"Load";enabled:!root.busy;onClicked:openFile.open()}
+            Key {text:"Save session";enabled:!root.busy && !root.editNote;onClicked:saveFile.open()}
+        }
+        RowLayout {
+            Layout.fillWidth:true;Layout.fillHeight:true;spacing:12
+            Card {
+                Layout.preferredWidth:root.width<1240?252:282;Layout.fillHeight:true
+                ColumnLayout {
+                    anchors.fill:parent;anchors.margins:15;spacing:10
+                    RowLayout {
+                        Txt {text:"Training controls";font.pixelSize:16;font.weight:Font.DemiBold;Layout.fillWidth:true}
+                        Cap {text:root.busy?"LIVE":"CPU";color:root.aqua}
+                    }
+                    Key {
+                        Layout.fillWidth:true;Layout.preferredHeight:41;accent:true
+                        enabled:!root.busy
+                        text:root.busy?"Training…":stats.gen?"▶   Resume training":"▶   Start training"
+                        onClicked:lab.begin(root.draft)
+                    }
+                    RowLayout {
+                        Key { Layout.fillWidth:true;text:"Ⅱ  Pause"; enabled:root.busy&&stats.state==="Training";onClicked:lab.interrupt(1)}
+                        Key { Layout.fillWidth:true;text:"■  Stop";danger:true;enabled:root.busy&&stats.state!=="Stopping";onClicked:lab.interrupt(2)}
+                    }
+                    Divider {}
+                    RowLayout {
+                        spacing:4
+                        Repeater { model:["Training","Physics","Rewards"]
+                            Key {required property int index;required property string modelData
+                                Layout.fillWidth:true;Layout.preferredWidth:1;small:true;text:modelData
+                                selected:index===root.tab;onClicked:root.tab=index
+                            }
+                        }
+                    }
+                    ScrollView {
+                        id: editor; clip:true
+                        Layout.fillHeight:true; Layout.fillWidth:true
+                        contentWidth: availableWidth
+                        ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
+                        enabled: !root.busy
+                        opacity: enabled?1:.65
+                        Connections {target:root;function onTabChanged(){editor.contentItem.contentY=0}}
+                        ColumnLayout {
+                            width:editor.availableWidth-10
+                            spacing:6
+                            Cap { visible:root.tab===0; text:"NETWORK    /    WIDTH : ACTIVATION";font.pixelSize:10}
+                            Entry {
+                                visible:root.tab===0;Layout.fillWidth:true;horizontalAlignment:TextInput.AlignLeft
+                                text:root.draft.architecture || "";onTextEdited:root.edit("architecture",text)
+                            }
+                            Txt {visible:root.tab===0; Layout.fillWidth:true;wrapMode:Text.WordWrap;elide:Text.ElideNone; text:"relu, tanh, elu, leaky_relu, selu, identity";font.pixelSize:11;color:root.faint}
+                            RowLayout {
+                                visible:root.tab===0
+                                Txt {text:"Actor output"; Layout.fillWidth:true}
+                                Entry {Layout.preferredWidth:95;text:root.draft.output || "";onTextEdited:root.edit("output",text)}
+                            }
+                            RowLayout {
+                                visible:root.tab===1
+                                Txt {text:"Gravity pool";Layout.fillWidth:true}
+                                Key {id:pool;small:true;selected:!!root.draft.multi;text:selected?"Enabled":"Disabled"
+                                    onClicked:{let v=Object.assign({},root.draft);v.multi=!v.multi;root.draft=v;root.editNote="Unapplied edits"}
+                                }
+                            }
+                            Entry {visible:root.tab===1&&pool.selected; Layout.fillWidth:true;text:root.draft.pool||"";onTextEdited:root.edit("pool",text)}
+                            Divider {visible:root.tab!==2}
+                            Repeater {
+                                model:lab.fields
+                                RowLayout {
+                                    required property var modelData
+                                    visible:modelData.section===["Training","Physics","Rewards"][root.tab]&&!(modelData.key==="gravity"&&pool.selected)
+                                    Layout.fillWidth:true
+                                    Txt {text:modelData.title;Layout.fillWidth:true; font.pixelSize:12;color:"#bed0e6"}
+                                    Entry {
+                                        Layout.preferredWidth:85
+                                        text:root.draft[modelData.key]===undefined?"":String(root.draft[modelData.key])
+                                        onTextEdited:root.edit(modelData.key,text)
+                                        ToolTip.visible:hovered
+                                        ToolTip.text:modelData.min+" to "+modelData.max
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Key {Layout.fillWidth:true;enabled:!root.busy; text:root.tab===1?"Apply physics":"Apply settings";onClicked:lab.apply(root.draft,false)}
+                }
+            }
+            ColumnLayout {
+                Layout.fillWidth:true;Layout.fillHeight:true;spacing:10
+                Card {
+                    Layout.fillWidth:true;Layout.preferredHeight:76
+                    RowLayout {
+                        anchors.fill:parent;anchors.leftMargin:18;anchors.rightMargin:14
+                        Metric {title:"GENERATION"; number:stats.gen||"0"}
+                        Metric {title:"FLIGHTS";number:stats.flights||"0"}
+                        Metric {title:stats.partial?"PARTIAL":"LANDING RATE";number:root.pct(stats.rate);ink:root.aqua}
+                        Metric {title:"BEST RATE";number:root.pct(stats.best);ink:root.peach}
+                    }
+                }
+                Card {
+                    Layout.fillWidth:true;Layout.fillHeight:true;Layout.minimumHeight:244
+                    ColumnLayout {
+                        anchors.fill:parent;anchors.margins:1; spacing:0
+                        RowLayout {
+                            Layout.fillWidth:true;Layout.preferredHeight:48;Layout.leftMargin:12;Layout.rightMargin:9;spacing:4
+                            Rectangle {width:7;height:7;radius:4;color:root.aqua}
+                            Txt {Layout.fillWidth:true;text:stats.inspect?"History":stats.state; font.weight:Font.DemiBold;leftPadding:4}
+                            Repeater {model:["History","Replay","Both","Off"]
+                                Key {required property int index;required property string modelData;small:true;text:modelData
+                                    selected:root.mode===index;onClicked:{root.mode=index;root.select()}
+                                }
+                            }
+                        }
+                        Scope {panel:0;clip:true;Layout.fillWidth:true;Layout.fillHeight:true}
+                        RowLayout {
+                            Layout.leftMargin:12;Layout.rightMargin:10;Layout.preferredHeight:39;Layout.fillWidth:true
+                            Txt {Layout.fillWidth:true; font.pixelSize:12; color:root.faint
+                                text:root.busy||stats.inspect ? (root.mode===3?"Display disabled":stats.wins+" / "+stats.recent+" recent landings") : "Last: "+stats.last+"    •    "+stats.landed+" landed    "+stats.crash+" crashed    "+stats.lost+" out    "+stats.timeout+" timed out"}
+                            Key {small:true;visible:!root.busy&&stats.recent>0;text:stats.inspect?"Watch model":"Review flights";onClicked:lab.examine()}
+                        }
+                    }
+                }
+                Card {
+                    Layout.fillWidth:true;Layout.preferredHeight:Math.min(210,root.height*.218)
+                    ColumnLayout {
+                        anchors.fill:parent;anchors.margins:12;spacing:8
+                        RowLayout {
+                            Txt {text:"Learning curve";font.weight:Font.DemiBold;Layout.fillWidth:true}
+                            Txt {text:"●  Landed";color:root.aqua; font.pixelSize:11}
+                            Txt {text:"   ●  Peak score";color:root.peach; font.pixelSize:11}
+                            Txt {text:"   ●  Mean score";color:"#8da4ff"; font.pixelSize:11}
+                        }
+                        Scope {panel:1;Layout.fillWidth:true;Layout.fillHeight:true}
+                    }
+                }
+            }
+            ColumnLayout {
+                Layout.preferredWidth:Math.min(root.netWidth, Math.max(229,root.width-864))
+                Layout.maximumWidth:Layout.preferredWidth
+                Layout.minimumWidth:Layout.preferredWidth
+                Layout.fillHeight:true;spacing:10
+                Card {
+                    Layout.fillHeight:true;Layout.fillWidth:true
+                    ColumnLayout {
+                        anchors.fill:parent;anchors.margins:14;spacing:10
+                        Txt {text:"Actor network";font.pixelSize:16;font.weight:Font.DemiBold}
+                        RowLayout {
+                            Key {text:"Current";small:true;selected:!root.best;Layout.fillWidth:true;onClicked:{root.best=false;root.select()}}
+                            Key {text:"Best";small:true;enabled:!!stats.bestGen;selected:root.best;Layout.fillWidth:true;onClicked:{root.best=true;root.select()}}
+                        }
+                        Cap {text:root.best&&stats.bestGen?"GEN "+stats.bestGen+"    /    BEST":"13 INPUTS    /    2 ACTIONS"; font.pixelSize:10}
+                        Scope {panel:2;Layout.fillHeight:true;Layout.fillWidth:true}
+                        RowLayout {
+                            Txt {text:"●  Positive";color:root.aqua; font.pixelSize:11}
+                            Txt {text:"   ●  Negative";color:"#ff8878"; font.pixelSize:11}
+                        }
+                        Txt {text:"Stronger weights appear brighter";color:root.faint;font.pixelSize:11;Layout.fillWidth:true}
+                    }
+                    MouseArea {
+                        anchors.left:parent.left; anchors.leftMargin:-9;width:13;height:parent.height
+                        cursorShape:Qt.SizeHorCursor
+                        property real x0
+                        property real w0
+                        onPressed:(event)=>{x0=mapToItem(root.contentItem,event.x,0).x;w0=parent.width}
+                        onPositionChanged:(event)=>{if(pressed)root.netWidth=Math.max(218,Math.min(460,w0+x0-mapToItem(root.contentItem,event.x,0).x))}
+                    }
+                }
+                Card {
+                    Layout.fillWidth:true;Layout.preferredHeight:Math.min(192,root.height*.218)
+                    ColumnLayout {
+                        anchors.fill:parent;anchors.margins:13;spacing:6
+                        Cap {text:"HISTORY SIZE"}
+                        RowLayout {
+                            Repeater {model:[10,15,20]
+                                Key {required property int modelData; small:true;Layout.fillWidth:true;text:modelData+""
+                                    selected:root.amount===modelData;onClicked:{root.amount=modelData;root.select()}}
+                            }
+                        }
+                        Cap {text:"REPLAY SELECTION"}
+                        RowLayout {
+                            Key {small:true;Layout.fillWidth:true;text:"Latest";selected:!root.feature;onClicked:{root.feature=false;root.select()}}
+                            Key {small:true;Layout.fillWidth:true;text:"Highlight";selected:root.feature;onClicked:{root.feature=true;root.select()}}
+                        }
+                        Txt {visible:root.height>780;Layout.fillWidth:true; text:root.feature?"Landing first, then highest score":"Most recent completed flight";color:root.faint;font.pixelSize:11}
+                    }
+                }
+            }
+        }
+        RowLayout {
+            Layout.preferredHeight:19
+            Txt { Layout.fillWidth:true; text:lab.message; color:root.faint;font.pixelSize:12 }
+            Txt {text:root.editNote;color:root.peach;font.pixelSize:12}
+            Cap {text:"ORBIT    /    1.0";font.pixelSize:10}
+        }
+    }
+}

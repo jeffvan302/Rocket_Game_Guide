@@ -20,7 +20,10 @@ for seed in range(11,16):
     cfg.ppo.seed=seed
     t=TrainerSession(config=cfg)
     start=time.perf_counter()
-    results=t.train(generations=150)
+    def deadline(report):
+        if len(sys.argv)>2 and time.perf_counter()-start>=float(sys.argv[2]):
+            t.request_pause()
+    results=t.train(generations=150 if len(sys.argv)==2 else 5000,on_generation=deadline)
     elapsed=time.perf_counter()-start
     wins=0
     for i in range(len(starts)):

@@ -1,0 +1,183 @@
+#pragma once
+#include "channel.h"
+#include <QtQuick>
+#include <QtGui>
+
+class Desk: public QObject{
+    Q_OBJECT
+    Q_PROPERTY(QJsonObject data READ data NOTIFY changed)
+    Q_PROPERTY(QJsonObject config READ config NOTIFY configured)
+    Q_PROPERTY(QJsonArray fields READ fields CONSTANT)
+    Q_PROPERTY(QString message MEMBER message NOTIFY notice)
+public:
+    Session session{Settings{}};
+    QTemporaryDir folder;
+    QProcess process;
+    std::unique_ptr<Channel> link;
+    QTimer pulse;
+    QElapsedTimer elapsed;
+    Object display, replay;
+    QString message="Ready for a fresh run";
+    bool running=false,prefer=false,highlight=false,inspect=false;
+    int mode=2,capacity=15,lastResult=0;
+    std::array<int,5> counts{};
+    Array recent,evalFrames;
+    Random rng{78231};
+    std::unique_ptr<Flight> watch;
+    Model pilot{session.c};
+    Statistics normal;
+    double fraction=0,replayClock=0;
+    int framesSince=0;
+    qint64 lastReplay=-1;
+    QString statusText="Evaluation";
+    QString file()const{return folder.filePath("run.orbit");}
+    Object config()const{return session.c.json();}
+    Array fields()const{return Settings::schema();}
+    Object data()const{
+        Object last=display["last"].toObject(),winner=display["winner"].toObject();
+        int wins=0;
+        for(QJsonValue shot:recent)wins+=shot["result"].toInt()==1;
+        return {{"running",running},{"state",statusText},{"gen",display["gen"]},{"flights",display["flights"]},
+            {"rate",last["rate"]},{"mean",last["mean"]},{"peak",last["peak"]},{"partial",last["partial"]},
+            {"best",winner["rate"]},{"bestGen",winner["generation"]},{"recent",recent.size()},{"wins",wins},
+            {"last",lastResult?outcomes[lastResult]:"Watching"},{"landed",counts[1]},{"crash",counts[2]},
+            {"lost",counts[3]},{"timeout",counts[4]},{"inspect",inspect}};
+    }
+    void tell(QString msg){message=msg;Q_EMIT notice();}
+    void resetWatch(){
+        counts={};lastResult=0;pilot=session.model;normal=session.stats;
+        if(prefer&&session.best()){pilot.weights=session.best()->weights;normal=session.best()->stats;}
+        watch.reset();evalFrames={};fraction=0;
+        display=status(session,prefer);
+        Q_EMIT panels(); Q_EMIT changed();
+    }
+    template<class F>bool attempt(F fn){
+        try{fn();return true;}catch(std::exception &e){tell(QString::fromUtf8(e.what()).left(160));return false;}
+    }
+    Q_INVOKABLE bool apply(QJsonObject cfg,bool fresh){
+        if(running)return false;
+        return attempt([&]{
+            Settings c(cfg);
+            bool change=c.group()!=session.c.group();
+            if(fresh||session.history.isEmpty())session=Session(c);
+            else session.configure(c);
+            if(fresh||change){recent={};replay={};inspect=false;lastReplay=-1;}
+            resetWatch();Q_EMIT configured();
+            tell(c.warnings.isEmpty()?(fresh?"New session":"Settings applied"):c.warnings.join(" "));
+        });
+    }
+    Q_INVOKABLE void begin(QJsonObject cfg){
+        if(!apply(cfg,false))return;
+        attempt([&]{
+            require(folder.isValid(),"Cannot create temporary session");
+            saveSession(session,file());
+            auto id=QUuid::createUuid().toString(QUuid::Id128);
+            link=std::make_unique<Channel>(id,true);
+            link->view(mode,capacity,prefer);
+            process.setProgram(QCoreApplication::applicationFilePath());
+            process.setArguments({"--worker",id,file(),QString::number(QCoreApplication::applicationPid())});
+            process.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments *a){a->flags|=CREATE_NO_WINDOW;});
+            running=true;inspect=false;statusText="Training";
+            replay={};lastReplay=-1;
+            tell("Training on CPU  /  "+QString::number(session.c.generations)+" generations requested"+(session.c.warnings.isEmpty()?"":"   •   "+session.c.warnings.join(" ")));
+            Q_EMIT changed();process.start();
+        });
+    }
+    Q_INVOKABLE void interrupt(int action){
+        if(!running)return;
+        link->control(action);
+        statusText=action==1?"Pausing":"Stopping";
+        tell(action==1?"Finishing this generation":"Finishing active flights");
+        Q_EMIT changed();
+    }
+    Q_INVOKABLE void view(int m,int count,bool best,bool featured){
+        if(!running&&prefer!=best){prefer=best;resetWatch();}
+        prefer=best;mode=m;capacity=count;highlight=featured;
+        if(link)link->view(m,count,best);
+        while(recent.size()>count)recent.removeFirst();
+        if(mode==3){recent={};inspect=false;}
+        replay={};lastReplay=-1;
+        Q_EMIT changed();
+    }
+    Q_INVOKABLE void examine(){if(!running&&!recent.isEmpty()){inspect=!inspect;Q_EMIT changed();}}
+    Q_INVOKABLE void save(QUrl url){
+        if(!running)attempt([&]{auto p=url.toLocalFile();if(!p.endsWith(".orbit",Qt::CaseInsensitive))p+=".orbit";
+            saveSession(session,p);tell("Saved "+QFileInfo(p).fileName());});
+    }
+    Q_INVOKABLE void load(QUrl url){
+        if(!running)attempt([&]{
+            session=restore(readJson(url.toLocalFile()));
+            recent={};replay={};inspect=false;lastReplay=-1;
+            Q_EMIT configured();resetWatch();tell("Loaded "+url.fileName());
+        });
+    }
+    void receive(){
+        auto update=link->receive();
+        if(update.isEmpty())return;
+        bool refresh=update["gen"]!=display["gen"]||update["network"]!=display["network"];
+        display=update;
+        recent=update["recent"].toArray();
+        while(recent.size()>capacity)recent.removeFirst();
+        if(refresh)Q_EMIT panels();
+        Q_EMIT changed();
+    }
+    void finish(int code){
+        if(!running)return;
+        receive();
+        int cmd=link->requested();link.reset();
+        running=false;statusText="Evaluation";
+        if(code)tell("Training stopped: "+QString::fromUtf8(process.readAllStandardError()).left(120));
+        else attempt([&]{
+            session=restore(readJson(file()));
+            tell(cmd==1?"Paused at generation boundary":cmd==2?"Stopped • active flights finished":"Training complete");
+        });
+        resetWatch();
+    }
+    void tick(){
+        double seconds=std::min(.1,elapsed.restart()/1000.);
+        if(running&&++framesSince%2==0)receive();
+        if(running||inspect){
+            if((mode==1||mode==2)&&!recent.isEmpty()){
+                replayClock+=seconds;
+                if(replay.isEmpty()||replayClock>replay["path"].toArray().last().toArray().at(5).toInt()*session.c.dt+.45){
+                    Object pick=recent.last().toObject();
+                    if(highlight){
+                        for(QJsonValue j:recent){
+                            bool a=j["result"].toInt()==1,b=pick["result"].toInt()==1;
+                            if((a&&!b)||(a==b&&j["score"].toDouble()>=pick["score"].toDouble()))pick=j.toObject();
+                        }
+                    }
+                    replay=pick;replayClock=0;
+                }
+            }
+        }else{
+            auto &c=session.c;
+            if(!watch||(watch->result&&fraction>.65)){
+                watch=std::make_unique<Flight>(c,rng);fraction=0;evalFrames={};evalFrames.append(watch->pose());
+            }
+            fraction+=seconds;
+            while(!watch->result&&fraction>=c.dt){
+                fraction-=c.dt;
+                watch->step(c,pilot.predict(normal.normalize(watch->observe(c))));
+                evalFrames.append(watch->pose());if(evalFrames.size()>150)evalFrames.removeFirst();
+                if(watch->result){lastResult=watch->result;++counts[lastResult];Q_EMIT changed();}
+            }
+        }
+        Q_EMIT frame();
+    }
+    Desk(){
+        resetWatch();elapsed.start();
+        connect(&pulse,&QTimer::timeout,this,&Desk::tick);pulse.setTimerType(Qt::PreciseTimer);pulse.start(16);
+        connect(&process,&QProcess::finished,this,[this](int result,QProcess::ExitStatus state){finish(state==QProcess::CrashExit?1:result);});
+        connect(&process,&QProcess::errorOccurred,this,[this](QProcess::ProcessError e){if(e==QProcess::FailedToStart)finish(1);});
+    }
+    ~Desk(){
+        if(link){link->control(2);if(!process.waitForFinished(5000)){process.kill();process.waitForFinished();}}
+    }
+Q_SIGNALS:
+    void configured();
+    void changed();
+    void notice();
+    void panels();
+    void frame();
+};
