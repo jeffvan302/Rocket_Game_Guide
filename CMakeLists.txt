@@ -10,3 +10,8 @@ target_compile_options(Orbit PRIVATE /bigobj /utf-8 /permissive- /Zc:__cplusplus
 target_include_directories(Orbit SYSTEM PRIVATE "${TORCH_DIR}/include" "${TORCH_DIR}/include/torch/csrc/api/include")
 target_link_directories(Orbit PRIVATE "${TORCH_DIR}/lib")
 target_link_libraries(Orbit PRIVATE Qt6::Quick Qt6::QuickControls2 torch torch_cpu c10)
+enable_testing()
+add_executable(FlightCheck tests/flight.cpp)
+target_link_libraries(FlightCheck PRIVATE Qt6::Core)
+target_compile_options(FlightCheck PRIVATE /utf-8 /permissive- /Zc:__cplusplus)
+add_test(NAME Flights COMMAND FlightCheck)

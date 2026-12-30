@@ -11,3 +11,9 @@ Use Visual Studio x64 desktop C++ tools, CMake, Ninja, Qt 6.10.2 (MSVC x64) and 
 3. For the reference only, run `python experiments/reference.py PATH_TO_REFERENCE` using the [pinned original](https://github.com/jeffvan302/ml_rocket_lander/tree/9a36f086a161f904ce572b5d0fdb6e85c180ba0b). This writes a shared list of evaluation starting conditions and prints seed, training seconds, steps, peak training landing rate and deterministic landings out of 64. The new application never imports the reference project.
 
 The initial check establishes native support. Finish real UI and offline tests with the integrated build.
+
+## B · Predict a flight step
+
+Build again and run `build\FlightCheck.exe` in the build environment. In `src/flight.h`, the rocket starts this exercise at 50 metres, at rest. With no thrust and gravity 9.5, the first 0.1 second step gives a vertical speed of −0.95 m/s, then a height of 49.905 m. Try changing gravity and predict the new height first. The throttle signal −1 means off, while 0 means half power.
+
+Check the four terminal outcomes and invalid configuration checks in `tests/flight.cpp`. Landing uses the rocket center at half its height. Orbit retains impact velocity for analysis.
