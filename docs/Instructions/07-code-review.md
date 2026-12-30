@@ -1,6 +1,6 @@
 # Stage 07 · Code review
 
-**Status — Planned.** Use this checklist once the code from Stage 06 is ready for review.
+**First review complete.** Read the [verification report](07-results.md) before repeating this checklist for a later release. The Windows build has passed the automated checks. Cross-machine validation and the independent learner walkthrough remain open.
 
 - [ ] **Assumptions** — Revisit the [Stage 05 review](05-plan-review.md). Which assumptions did the results support or contradict? Which remain untested? For example, did higher scores translate into more safe landings?
 - [ ] **Process** — Repeat the documented steps from a fresh checkout. Look for missing instructions, manual fixes, or tests that could pass even when the feature fails. Explain how to prevent a repeat of each significant problem.

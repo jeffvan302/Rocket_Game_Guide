@@ -1,157 +1,209 @@
 #pragma once
 #include "model.h"
 #include <deque>
-struct Statistics{
-    std::array<double,13> sum{},squares{};
-    qint64 count=0;
-    void add(const Input& in){
+struct Statistics {
+    std::array<double, 13> sum{}, squares{};
+    qint64 count = 0;
+    void add(const Input &in) {
         count++;
-        for(int i=0;i<13;i++){
-            sum[i]+=in[i];squares[i]+=double(in[i])*in[i];
+        for (int i = 0; i < 13; i++) {
+            sum[i] += in[i];
+            squares[i] += double(in[i]) * in[i];
         }
     }
-    Input normalize(Input in) const{
-        if(!count)return in;
-        for(int i=0;i<13;i++){
-            double mean=sum[i]/count;
-            in[i]=float(std::clamp((in[i]-mean)/sqrt(std::max(1e-5,squares[i]/count-mean*mean)),-8.,8.));
+    Input normalize(Input in) const {
+        if (!count)
+            return in;
+        for (int i = 0; i < 13; i++) {
+            double mean = sum[i] / count;
+            in[i] = float(
+                std::clamp((in[i] - mean) / sqrt(std::max(1e-5, squares[i] / count - mean * mean)), -8., 8.));
         }
         return in;
     }
 };
-struct Winner{
+struct Winner {
     Statistics stats;
     Data weights;
     Object report;
-    bool beats(double success,double score)const{
-        double old=report["rate"].toDouble(-1);
-        return success>old||(success==old&&score>report["mean"].toDouble());
+    bool beats(double success, double score) const {
+        double old = report["rate"].toDouble(-1);
+        return success > old || (success == old && score > report["mean"].toDouble());
     }
 };
-struct Session{
+struct Session {
     Settings c;
     Model model;
     Statistics stats;
-    QMap<QString,Winner> winners;
+    QMap<QString, Winner> winners;
     Array history;
-    qint64 flights=0,steps=0;
-    explicit Session(Settings settings):c(settings),model(c){}
-    const Winner* best()const{
-        auto it=winners.constFind(c.group());
-        return it==winners.cend()?nullptr:&it.value();
+    qint64 flights = 0, steps = 0;
+    explicit Session(Settings settings) : c(settings), model(c) {}
+    const Winner *best() const {
+        auto it = winners.constFind(c.group());
+        return it == winners.cend() ? nullptr : &it.value();
     }
-    void configure(Settings next){
-        require(next.widths==c.widths,"Layer sizes changed. Start a new session.");
-        if(next.sigma!=c.sigma)std::fill(model.weights.end()-2,model.weights.end(),float(log(next.sigma)));
-        model=ModelWithState(next);c=next;
+    void configure(Settings next) {
+        require(next.widths == c.widths, "Layer sizes changed. Start a new session.");
+        if (next.sigma != c.sigma)
+            std::fill(model.weights.end() - 2, model.weights.end(), float(log(next.sigma)));
+        model = ModelWithState(next);
+        c = next;
     }
-    Model ModelWithState(const Settings& next) const {
+    Model ModelWithState(const Settings &next) const {
         Model updated(next);
-        updated.weights=model.weights;updated.momentum=model.momentum;
-        updated.variance=model.variance;updated.updates=model.updates;
+        updated.weights = model.weights;
+        updated.momentum = model.momentum;
+        updated.variance = model.variance;
+        updated.updates = model.updates;
         return updated;
     }
 };
-struct Episode{
+struct Episode {
     Flight flight;
     std::vector<Sample> trajectory;
     Array frames;
-    Episode(const Settings& c,Random &rng,bool capture):flight(c,rng){
-        if(capture)frames.append(flight.pose());
+    Episode(const Settings &c, Random &rng, bool capture) : flight(c, rng) {
+        if (capture)
+            frames.append(flight.pose());
     }
-    void finish(const Settings& c,std::vector<Sample>& all){
-        float future=0,adv=0;
-        for(auto it=trajectory.rbegin();it!=trajectory.rend();++it){
-            adv=float(it->reward+c.gamma*future-it->value+c.gamma*c.lambda*adv);
-            future=it->value;
-            it->advantage=adv;it->target=future+adv;
+    void finish(const Settings &c, std::vector<Sample> &all) {
+        float future = 0, adv = 0;
+        for (auto it = trajectory.rbegin(); it != trajectory.rend(); ++it) {
+            adv = float(it->reward + c.gamma * future - it->value + c.gamma * c.lambda * adv);
+            future = it->value;
+            it->advantage = adv;
+            it->target = future + adv;
         }
-        all.insert(all.end(),trajectory.begin(),trajectory.end());
+        all.insert(all.end(), trajectory.begin(), trajectory.end());
     }
 };
-struct Trainer{
+struct Trainer {
     Session &s;
-    int capacity=0;
+    int capacity = 0;
     Array recent;
-    std::function<bool()> stop=[](){return false;};
-    std::function<void()> publish=[](){};
-    using Optimizer=std::function<void(Model&,const Settings&,std::vector<Sample>&,Random&)>;
-    bool generation(const Optimizer& external={}){
-        auto &c=s.c;auto &m=s.model;
-        int gen=int(s.history.size())+1;
+    std::function<bool()> stop = []() { return false; };
+    std::function<void()> publish = []() {};
+    using Optimizer = std::function<void(Model &, const Settings &, std::vector<Sample> &, Random &)>;
+    bool generation(const Optimizer &external = {}) {
+        auto &c = s.c;
+        auto &m = s.model;
+        int gen = int(s.history.size()) + 1;
         // A separate deterministic stream per generation makes a saved boundary repeatable.
-        Random rng(unsigned(c.seed)+unsigned(gen)*100003u);
+        Random rng(unsigned(c.seed) + unsigned(gen) * 100003u);
         std::normal_distribution<float> noise;
-        int started=0,done=0,wins=0;
+        int started = 0, done = 0, wins = 0;
         std::deque<Episode> active;
         std::vector<Sample> all;
-        Statistics next=s.stats;
-        bool stopping=false;
-        double sum=0,peak=-1e100;
-        int ticks=0;
-        while(true){
-            if(ticks++%4==0)stopping|=stop();
-            while(!stopping&&started<c.games&&active.size()<8){
-                active.emplace_back(c,rng,capacity>0);started++;
+        Statistics next = s.stats;
+        bool stopping = false;
+        double sum = 0, peak = -1e100;
+        int ticks = 0;
+        while (true) {
+            if (ticks++ % 4 == 0)
+                stopping |= stop();
+            while (!stopping && started < c.games && active.size() < 8) {
+                active.emplace_back(c, rng, capacity > 0);
+                started++;
             }
-            if(active.empty())break;
-            for(auto it=active.begin();it!=active.end();){
-                auto &e=*it;
-                auto &f=e.flight;
+            if (active.empty())
+                break;
+            for (auto it = active.begin(); it != active.end();) {
+                auto &e = *it;
+                auto &f = e.flight;
                 Sample sample{};
-                auto raw=f.observe(c);next.add(raw);
-                sample.state=s.stats.normalize(raw);
-                auto mean=m.predict(sample.state,&sample.value);
-                for(int k=0;k<2;k++){
-                    float z=noise(rng),logStd=m.weights[m.weights.size()-2+k];
-                    sample.action[k]=mean[k]+expf(logStd)*z;
-                    sample.logp-=.5f*z*z+logStd+.9189385332f;
+                auto raw = f.observe(c);
+                next.add(raw);
+                sample.state = s.stats.normalize(raw);
+                auto mean = m.predict(sample.state, &sample.value);
+                for (int k = 0; k < 2; k++) {
+                    float z = noise(rng), logStd = m.weights[m.weights.size() - 2 + k];
+                    sample.action[k] = mean[k] + expf(logStd) * z;
+                    sample.logp -= .5f * z * z + logStd + .9189385332f;
                 }
-                sample.reward=float(f.step(c,sample.action));
+                sample.reward = float(f.step(c, sample.action));
                 e.trajectory.push_back(sample);
-                if(capacity&&(f.result||f.n%std::max(1,(c.steps+199)/200)==0))e.frames.append(f.pose());
-                if(!f.result){++it;continue;}
-                e.finish(c,all);
-                ++done;wins+=f.result==1;sum+=f.score;peak=std::max(peak,f.score);
-                if(capacity){
-                    recent.append(Object{{"id",s.flights+done},{"gen",gen},{"path",e.frames},{"result",f.result},{"score",f.score},{"gravity",f.g}});
-                    while(recent.size()>capacity)recent.removeFirst();
+                if (capacity && (f.result || f.n % std::max(1, (c.steps + 199) / 200) == 0))
+                    e.frames.append(f.pose());
+                if (!f.result) {
+                    ++it;
+                    continue;
+                }
+                e.finish(c, all);
+                ++done;
+                wins += f.result == 1;
+                sum += f.score;
+                peak = std::max(peak, f.score);
+                if (capacity) {
+                    recent.append(Object{{"id", s.flights + done},
+                                         {"gen", gen},
+                                         {"path", e.frames},
+                                         {"result", f.result},
+                                         {"score", f.score},
+                                         {"gravity", f.g}});
+                    while (recent.size() > capacity)
+                        recent.removeFirst();
                     publish();
                 }
-                it=active.erase(it);
+                it = active.erase(it);
             }
-            if(done&&started<c.games)stopping|=stop();
+            if (started < c.games && active.size() < 8)
+                stopping |= stop();
         }
-        if(done==0)return false;
-        double rate=double(wins)/done;
-        Object summary{{"generation",gen},{"rate",rate},{"mean",sum/done},{"peak",peak},{"games",done},
-            {"steps",qint64(all.size())},{"partial",done<c.games},{"policy",m.updates},{"wins",wins}};
-        auto group=c.group();
-        auto b=s.best();
-        if(done==c.games&&(!b||b->beats(rate,sum/done))){
+        if (done == 0)
+            return false;
+        double rate = double(wins) / done;
+        Object summary{{"generation", gen},
+                       {"rate", rate},
+                       {"mean", sum / done},
+                       {"peak", peak},
+                       {"games", done},
+                       {"steps", qint64(all.size())},
+                       {"partial", done < c.games},
+                       {"policy", m.updates},
+                       {"wins", wins}};
+        auto group = c.group();
+        auto b = s.best();
+        if (done == c.games && (!b || b->beats(rate, sum / done))) {
             // Copy before Adam changes a single weight.
-            s.winners[group]=Winner{s.stats,m.weights,summary};
+            s.winners[group] = Winner{s.stats, m.weights, summary};
         }
-        if(external)external(m,c,all,rng);else m.optimize(c,all,rng);
-        s.stats=next;
-        s.steps+=all.size();s.flights+=done;
+        if (external)
+            external(m, c, all, rng);
+        else
+            m.optimize(c, all, rng);
+        s.stats = next;
+        s.steps += all.size();
+        s.flights += done;
         s.history.append(summary);
         return true;
     }
 };
-inline int evaluate(const Session& s,QString path,bool best=false){
-    QFile f(path);require(f.open(QFile::ReadOnly),"Cannot read flight starts");
-    Random rng(99);int n=0,wins=0;
-    Model model=s.model;
-    Statistics norm=s.stats;
-    if(best&&s.best()){model.weights=s.best()->weights;norm=s.best()->stats;}
-    while(!f.atEnd()){
-        auto z=f.readLine().trimmed().split(',');
-        require(z.size()==5,"Expected five start fields");
-        Flight t(s.c,rng); t.x=z[0].toDouble();t.y=z[1].toDouble();t.u=z[2].toDouble();t.v=z[3].toDouble();t.a=z[4].toDouble();
-        while(!t.result)t.step(s.c,model.predict(norm.normalize(t.observe(s.c))));
-        wins+=t.result==1;n++;
+inline int evaluate(const Session &s, QString path, bool best = false) {
+    QFile f(path);
+    require(f.open(QFile::ReadOnly), "Cannot read flight starts");
+    Random rng(99);
+    int n = 0, wins = 0;
+    Model model = s.model;
+    Statistics norm = s.stats;
+    if (best && s.best()) {
+        model.weights = s.best()->weights;
+        norm = s.best()->stats;
     }
-    require(n>0,"Empty test set");
+    while (!f.atEnd()) {
+        auto z = f.readLine().trimmed().split(',');
+        require(z.size() == 5, "Expected five start fields");
+        Flight t(s.c, rng);
+        t.x = z[0].toDouble();
+        t.y = z[1].toDouble();
+        t.u = z[2].toDouble();
+        t.v = z[3].toDouble();
+        t.a = z[4].toDouble();
+        while (!t.result)
+            t.step(s.c, model.predict(norm.normalize(t.observe(s.c))));
+        wins += t.result == 1;
+        n++;
+    }
+    require(n > 0, "Empty test set");
     return wins;
 }

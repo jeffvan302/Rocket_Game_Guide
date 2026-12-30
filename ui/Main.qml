@@ -11,6 +11,10 @@ ApplicationWindow {
     height: Qt.application.arguments.indexOf("--preview")>=0 || Qt.application.arguments.indexOf("--ui-test")>=0 ? 880 : Math.max(660,Math.min(920,Screen.desktopAvailableHeight-56))
     minimumWidth: 1080
     minimumHeight: 660
+    property bool profiling: Qt.application.arguments.indexOf("--profile")>=0
+    flags: profiling ? Qt.Tool | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput : Qt.Window
+    x: profiling ? -24000 : Math.max(0,(Screen.width-width)/2)
+    y: profiling ? -24000 : Math.max(0,(Screen.height-height)/2)
     visible: true
     color: "#090f1a"
     font.family: "Segoe UI"
@@ -63,7 +67,7 @@ ApplicationWindow {
         property bool danger: false
         implicitHeight: small ? 28 : 36
         implicitWidth: label.implicitWidth+(small ? 18 : 26)
-        opacity: enabled?1:.42
+        opacity: enabled ? 1 : (accent ? .77 : .49)
         hoverEnabled: true
         background: Rectangle {
             radius: 7
@@ -98,6 +102,26 @@ ApplicationWindow {
     }
     component Divider: Rectangle {color: root.borderTone; Layout.preferredHeight:1; Layout.fillWidth:true}
 
+    property bool closingConfirmed: false
+    onClosing: (event) => {
+        if(!closingConfirmed && (stats.running || stats.dirty || editNote.length>0)){
+            event.accepted=false
+            discard.whenClosing=true
+            discard.open()
+        }
+    }
+    Dialog {
+        id: discard
+        property bool whenClosing: false
+        title: whenClosing ? "Exit without saving?" : "Load another session?"
+        anchors.centerIn: parent; modal: true
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        Label {text: "Unsaved training and edits will be lost. Cancel to save first."}
+        onAccepted: {
+            if(whenClosing){root.closingConfirmed=true;root.close()}
+            else openFile.open()
+        }
+    }
     FileDialog { id: saveFile; title:"Save session"; nameFilters:["Orbit sessions (*.orbit)"]; fileMode:FileDialog.SaveFile; defaultSuffix:"orbit"; onAccepted:lab.save(selectedFile) }
     FileDialog { id: openFile; title:"Load session"; nameFilters:["Orbit sessions (*.orbit)"]; onAccepted:lab.load(selectedFile) }
     Dialog {
@@ -125,9 +149,13 @@ ApplicationWindow {
             Txt {text:"Rocket Learning Lab";font.pixelSize:15;color:root.faint}
             Item {Layout.fillWidth:true}
             Cap {text:"CPU   /   PPO";color:root.aqua}
+            Key {text:checked?"3D hull":"2D hull";checkable:true;selected:checked;onToggled:lab.render3D(checked)}
             Key {text:"New";enabled:!root.busy;onClicked:reset.open()}
-            Key {text:"Load";enabled:!root.busy;onClicked:openFile.open()}
-            Key {text:"Save session";enabled:!root.busy && !root.editNote;onClicked:saveFile.open()}
+            Key {text:"Load";enabled:!root.busy;onClicked:{
+                if(stats.dirty||root.editNote.length>0){discard.whenClosing=false;discard.open()}
+                else openFile.open()
+            }}
+            Key {text:stats.saving?"Saving…":root.busy?"Pause + save":"Save session";enabled:!stats.saving && !root.editNote;onClicked:saveFile.open()}
         }
         RowLayout {
             Layout.fillWidth:true;Layout.fillHeight:true;spacing:12
@@ -315,7 +343,7 @@ ApplicationWindow {
         RowLayout {
             Layout.preferredHeight:19
             Txt { Layout.fillWidth:true; text:lab.message; color:root.faint;font.pixelSize:12 }
-            Txt {text:root.editNote;color:root.peach;font.pixelSize:12}
+            Txt {text:root.editNote || (stats.dirty ? "Unsaved session" : "");color:root.peach;font.pixelSize:12}
             Cap {text:"ORBIT    /    1.0";font.pixelSize:10}
         }
     }

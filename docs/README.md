@@ -21,19 +21,18 @@ Start with [Stage 01](Instructions/01-connect-to-github.md) to try this workflow
 | [03 · Define requirements](Instructions/03-requirements.md) | List what the game and guide should do. | Each item describes one outcome in a short sentence. |
 | [04 · Plan the implementation](Instructions/04-implementation-plan.md) | Compare platforms and plan the simulator, training, and graphics. | Each major choice has a reason and a way to test it. |
 | [05 · Critical review](Instructions/05-plan-review.md) | Check the assumptions behind the plan. | Each significant finding has a decision or test. |
+| [06 · Build and run Orbit](Instructions/06-development.md) | Train, inspect, save and resume a controller. | Complete a new run and add another generation from disk. |
+| [07 · Code review](Instructions/07-code-review.md) | Review the results, limitations, and experiments. | Compare the measured evidence against the goals. |
 
-**Stage 05 decisions confirmed.** The [plan](Instructions/04-implementation-plan.md) is ready for Stage 06, Phase A. Compare CPU training in Python and C++ by how quickly landing success improves. Test fading history, a human-speed replay, and both together. No application code or benchmark results exist yet.
+**First Windows build tested.** Start with the [quick start](../README.md). The [verification report](Instructions/07-results.md) records what passed and what remains unverified.
 
-## What comes next
-
-6. **Development** — Implement the agreed requirements and test as you go.
-7. **[Code review](Instructions/07-code-review.md)** — Test earlier assumptions against the results. Examine how the code was built and tested, review bugs, performance and security, and complete outstanding tests.
+![Training view with recent trajectories and a foreground replay](orbit.png)
 
 At both reviews, give the user a candid assessment. Lead with the most consequential finding, explain the evidence and uncertainty, and recommend what to change or keep.
 
-## Proposed learning path
+## Learning path
 
-These lesson ideas follow the [Rocket Lander requirements](Instructions/03-requirements.md). The programming language and graphics toolkit are still open.
+The [Rocket Lander requirements](Instructions/03-requirements.md) led to a C++ and Qt Quick application with a CPU LibTorch trainer.
 
 | Lesson | Programming idea | Experiment |
 | --- | --- | --- |

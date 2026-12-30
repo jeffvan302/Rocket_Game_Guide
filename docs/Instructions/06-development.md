@@ -1,6 +1,6 @@
 # Stage 06 · Build Orbit
 
-Use the checkpoints in Git history to follow the implementation. Work from the root of this repository in PowerShell. The final application is named Orbit.
+Use the [implementation plan](04-implementation-plan.md) and checkpoints in Git history to follow the implementation. Work from the root of this repository in PowerShell. The final application is named Orbit.
 
 ## A · Establish a reference
 
@@ -40,7 +40,7 @@ Expect generation 1 then 2. The second invocation leaves the source file alone u
 
 Run the same workload with seeds 11 through 15. For example, run `build\Orbit.exe headless-train --games 32 --seed 11 --generations 5000 --seconds 30 --evaluate experiments/starts.csv`. Timing ends at a generation boundary. Compare landed flights on the same evaluation starts and distinguish current from best. See the review for results and limits.
 
-To isolate PPO update overhead, use a developer PowerShell with matching CPU Python PyTorch and LibTorch releases. Dot-source `. .\build.ps1` to set the Qt environment, then run `cmake --build build --target Compare` and `python experiments/compare.py 100`. Only this experiment uses Python. It keeps the compiled flight collector, initial weights and minibatch ordering common and swaps the optimizer callback.
+To isolate PPO update overhead, use a developer PowerShell with matching CPU Python PyTorch and LibTorch releases. Dot-source `. .\build.ps1 -Package` to set the Qt environment, then run `cmake --build build --target Compare` and `python experiments/compare.py 100`. Only this experiment uses Python. It keeps the compiled flight collector, initial weights and minibatch ordering common and swaps the optimizer callback.
 
 ## F · Control the worker
 
@@ -57,3 +57,35 @@ The left axis shows landing rate. The right axis shows peak and mean scores. The
 ## H · Trace a flight visually
 
 In `src/scope.cpp`, follow the transformation from world position to screen coordinates. The body, articulated exhaust, landing gear and trail are vector drawings. A cached background keeps the stars, ringed planet and terrain static. Compare a flight ending at the pad with an offscreen result. The colored paths show terminal locations while the selected foreground flight moves at simulation speed.
+
+## I · Package and check the release
+
+On a development machine with Git, PowerShell 7, Visual Studio C++ x64 build tools, a Windows SDK, CMake, Ninja and uv, use a fresh checkout. These are example dependency locations for the tested toolchain.
+
+```powershell
+uvx --from aqtinstall aqt install-qt windows desktop 6.10.2 win64_msvc2022_64 -O "$env:TEMP\rocket-qt" --archives qtbase qtdeclarative qtsvg qttools
+uv venv --python 3.12 build-deps
+uv pip install --python build-deps\Scripts\python.exe torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+$torch=(Resolve-Path build-deps\Lib\site-packages\torch).Path
+. .\build.ps1 -Torch $torch -Package
+ctest --test-dir build --output-on-failure
+pwsh -File tests/release.ps1
+```
+
+Use an empty distribution folder and close running copies first. To run the optional Python experiments, use a Python environment with matching CPU PyTorch and NumPy. The matched optimizer comparison also uses the packaged Visual C++ and Qt libraries. Build with `-Package` first. To recreate the four reference traces, run `python experiments/trace.py PATH_TO_REFERENCE` and build again.
+
+Check that both CTest suites pass. The package test runs without the build toolchain on PATH, saves and reopens a session, tests invalid input, and checks the desktop and worker using an offscreen display. Expected negative tests report an unsupported file and invalid gravity. Look for the final success message. The test writes captures in `build/release tests`.
+
+Run `dist\Orbit\Orbit.exe` for the real desktop. The entire Orbit folder is required. The installer-free package includes no pretrained model. The optional 3D hull is a lit mesh drawn over the same planar simulation. The default hull is vector art. Use the animation style you prefer.
+
+### Checkpoint map
+
+| Work | Git revision |
+| --- | --- |
+| Native tensor check | `2176c36` |
+| Flight model | `9a1ea72` |
+| PPO | `6b77a7f` |
+| Save and resume | `337f1e1` |
+| Integration and desktop | `6d49d5c` |
+
+Use `git worktree add ../Orbit-flight 9a1ea72` to explore a checkpoint without changing your current checkout. Early checkpoints intentionally contain only the lessons implemented up to that point. Follow the [review findings](07-code-review.md) before treating the build as validated on a new machine.

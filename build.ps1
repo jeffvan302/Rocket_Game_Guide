@@ -25,4 +25,14 @@ if ($Package) {
  $crt=Get-ChildItem "$env:VCToolsRedistDir\x64" -Directory -Filter 'Microsoft.VC*.CRT' | Select-Object -First 1
  if (!$crt) {throw 'No Visual C++ redist'}
  Copy-Item "$crt\*.dll" $out
+ Copy-Item -Path notices -Destination $out -Recurse -Force
+ $metadata = Get-ChildItem -Path (Split-Path $Torch) -Directory -Filter 'torch-*.dist-info' | Select-Object -First 1
+ if($metadata){
+    foreach ($doc in 'LICENSE','NOTICE') { Copy-Item "$metadata\$doc" "$out\notices\PyTorch-$doc.txt" }
+ } else {
+    foreach ($doc in 'LICENSE','NOTICE') { if(Test-Path "$Torch\$doc"){Copy-Item "$Torch\$doc" "$out\notices\PyTorch-$doc.txt"} }
+ }
+ Copy-Item README.md "$out\START-HERE.md"
+ Set-Content -Encoding ascii "$out\qt.conf" -Value '[Paths]','Prefix=.', 'Plugins=.', 'QmlImports=qml'
+
 }

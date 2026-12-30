@@ -96,6 +96,12 @@ This updates entries 007–009. See the [confirmed decisions](04-implementation-
 
 These decisions resolve entry 011's open questions and refine the performance priority in entry 010.
 
+## 013 · Implement the complete project
+
+1. Work through [all nine phases](06-development.md) in one development cycle.
+2. Test outstanding technology and graphics choices as the application takes shape.
+3. Build the self-contained Windows distribution, perform the [code review](07-code-review.md), and document the [results and remaining risks](07-results.md).
+
 ## How to record the next instruction
 
 Insert the next numbered entry above this section. Group related requests from the same message as numbered items. Link each entry to the stage it affects. Several instructions can contribute to one stage.
