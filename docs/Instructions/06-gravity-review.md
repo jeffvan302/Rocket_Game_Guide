@@ -1,4 +1,4 @@
-# Stage 07 · Gravity CNN review
+# Stage 6 · Gravity CNN review
 
 **Recommendation.** Use the trained Gravity CNN to explore convolution and retention. Keep Dense as the default. The training sequence mattered more than adding another layer in this comparison. Both architectures benefited from practicing at a single gravity first.
 
@@ -33,7 +33,7 @@ The actor has 738 learned weights and biases. The critic learns separately. The 
 2. **High impact · A successful architecture can still fail to train.** With mixed gravity from the start, two of three seeds for the selected architecture scored zero. A warm-up improved the comparison. On an additional seed, 37, both controllers still scored zero after 150 generations. Extending that run to 300 generations brought Current to 1,239/1,280 and Best to 1,245/1,280 on the five main levels. Keep a working checkpoint before changing settings.
 3. **Medium impact · Formatting could hide Best.** A space or a trailing zero in the gravity list changed the lookup key. [Settings](../../src/settings.h) now treat equivalent numeric spellings alike. [Loading](../../src/storage.h) also merges equivalent older keys using landing rate and mean score. Order and duplicate entries remain significant for reproducible sampling.
 4. **Medium impact · Generalization has limits.** [Flight observations](../../src/flight.h) do not include an explicit gravity reading. Gravity affects motion and velocity scaling. The controller is feed-forward and learns shared behavior across situations. It has no separate learned memory for each gravity. Stored winners are for entire tasks. Testing a new level uses the same model across that list.
-5. **Validation.** The CSV reader rejects invalid numbers and bounds the row count. The regression suite checks unchanged session state, missing winners, reloading, repeated gravity scores, pool changes, and compatibility with older keys. Desktop tests exercise the example button, score table and packaged worker. Hardware portability and long-duration training remain open as in the [original review](07-results.md).
+5. **Validation.** The CSV reader rejects invalid numbers and bounds the row count. The regression suite checks unchanged session state, missing winners, reloading, repeated gravity scores, pool changes, and compatibility with older keys. Desktop tests exercise the example button, score table and packaged worker. Hardware portability and long-duration training remain open as in the [original review](06-results.md).
 
 ## Architecture and training tests
 
@@ -71,7 +71,7 @@ Keeping earlier levels in the pool protected low-gravity performance for Current
 
 ## Reproduce the experiments
 
-From the repository root in PowerShell, build the [Windows package](06-development.md) first. Python is only needed for the experiment harness. The standalone app can run gravity checks without it.
+From the repository root in PowerShell, build the [Windows package](05-implement-the-plan.md) first. Python is only needed for the experiment harness. The standalone app can run gravity checks without it.
 
 ```powershell
 dist\Orbit\Orbit.exe gravity-check --load examples\Gravity-CNN.orbit --pool "6.8,7.4,8,8.75,9.5"

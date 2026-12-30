@@ -1,8 +1,10 @@
 # Orbit iteration 2 · Faster demonstrations and model testing
 
-**Instructions 019–024 · Stages 03–07.** These [additional requirements](03-requirements.md#iteration-2-testing-options) leave the original training workflow intact. The [readiness review](#implementation-readiness) separates recommended defaults from measurements. Jump to the [implementation](#stage-06-implementation) or [verification results](#stage-07-review).
+**Instructions 019–024 · Stages 2–6.** These [additional requirements](02-requirements.md#iteration-2-testing-options) leave the original training workflow intact. The [readiness review](#implementation-readiness) separates recommended defaults from measurements. Jump to the [implementation](#stage-5--implement-the-plan) or [verification results](#stage-6--code-review---be-critical--bug-fixes).
 
-A presenter may want to watch one descent quickly or find out how often a controller lands. These need different clocks. At 300% a 30-second recording still takes 10 seconds. A test can finish many flights while one example plays.
+## Stage 2 · Define requirements
+
+We kept the existing repository and expanded the requirements. A presenter may want to watch one descent quickly or find out how often a controller lands. These need different clocks. At 300% a 30-second recording still takes 10 seconds. A test can finish many flights while one example plays.
 
 **Decisions from the review.** Keep viewing speed separate from physics. Continuous Test flies one fixed controller on varied scenarios. The results appear beside the training graph. A replay shows an existing result and never generates a second result. The plan below records the starting proposals. The implementation section records the choices that shipped.
 
@@ -13,7 +15,9 @@ A presenter may want to watch one descent quickly or find out how often a contro
 | Compare both controllers on a fixed sample | Keep the existing **Test gravity levels** button | One report on 64 matched starts per level |
 | Improve the controller | Keep **Start training** and **Resume training** | Training generations, weights and learning history |
 
-## Stage 04 · Proposed workflow
+## Stage 3 · Backend implementation
+
+Plan a test runner that owns a snapshot of the controller, generates new flights and reports results. The interface can replay a recorded path without asking the runner to fly again.
 
 1. **Choose a controller.** Open a saved session or pause at a generation boundary. Show Current with its update count or Best with its winning generation. If there is no winner for this task, explain why Best is unavailable. Test the applied session only. Identify any unapplied edits before starting.
 2. **Choose Test.** A Train/Test selector could reuse the main button space. Default to Train. In Test mode show **Start test**, then **Stop test**. Show the gravity list before starting. Reuse the Physics test field and its validation. Preserve an edited test list and keep it independent of the training pool.
@@ -98,7 +102,7 @@ Each phase has an exit check. Playback and panel resizing can be assessed indepe
 | Evaluation · `main.cpp`, `src/desk.h` | The existing `gravity-check` worker returns a final report for 64 matched starts per level. Assess extracting its scenario generation and scoring for a long-lived worker. Send periodic summaries and a bounded sample of paths. Preserve the existing command and final report format. |
 | Session isolation | Use a read-only snapshot and separate random state. Never update weights, normalization statistics, optimizer, training history, generation, Best selection or saved session. Ignore late messages after stop or worker failure. |
 
-## Critical review at Stage 05
+## Stage 4 · Critical review of the plan and assumptions
 
 - **A training loop with updates disabled can still change the session.** [Trainer::generation](../../src/trainer.h) samples exploratory actions, collects input statistics and ranks winners. Keep Test on the evaluation path. Never silently substitute Current for a missing Best.
 - **An animation frame can be dropped. A result cannot.** The [display channel](../../src/channel.h) can skip a busy frame. Accumulate results in the worker, publish cumulative totals with a run ID and require a final summary on stop. If the worker fails, label the last confirmed totals incomplete. Reject old messages after restart.
@@ -109,7 +113,7 @@ Each phase has an exit check. Playback and panel resizing can be assessed indepe
 
 ## Implementation readiness
 
-**Stage 05 decision.** No additional product decision blocks the first implementation. The following are recommended defaults for review, with checks to run during development.
+**Stage 4 decision.** No additional product decision blocks the first implementation. The following are recommended defaults for review, with checks to run during development.
 
 | Remaining gap | Recommended behavior | How to verify it |
 | --- | --- | --- |
@@ -144,9 +148,9 @@ Each phase has an exit check. Playback and panel resizing can be assessed indepe
 **Checkpoint.** Start with the controller isolation check. Use the working build to measure coverage, chart update delay, throughput and readable panel widths before settling on final values.
 
 
-## Stage 06 implementation
+## Stage 5 · Implement the plan
 
-Use the [Windows build instructions](06-development.md) and the [application walkthrough](../../README.md#test-a-controller-without-training). Reproduce this iteration in the following order.
+Use the [Windows build instructions](05-implement-the-plan.md) and the [application walkthrough](../../README.md#test-a-controller-without-training). Reproduce this iteration in the following order.
 
 1. Write the [isolation check](../../tests/trainer.h) first. Train a short run, duplicate the saved session and take only one branch through Test. Train both branches one more generation. Compare their saved contents, omitting only the timestamp. This checks the optimizer and future learning as well as the visible scores.
 2. In [Evaluation](../../src/evaluation.h), copy the selected actor and its input statistics from the same controller. Draw from a private random stream. Sort the distinct gravity levels and visit each once per round. Run the existing flight simulator to a terminal result before updating either total. Cancel an unfinished flight without counting it.
@@ -155,7 +159,7 @@ Use the [Windows build instructions](06-development.md) and the [application wal
 5. Connect [the controls](../../ui/Main.qml) to [the flight view and charts](../../src/scope.cpp). Multiply elapsed viewing time by 1 to 3 in half steps. Keep the simulator step and scenery clock unchanged. Give each plot half the chart space at a combined width of at least 560 logical pixels. Stack below that. Let the network and editor each remember a width up to 48% of the window while reserving 440 pixels for the center.
 6. Build with `pwsh -File build.ps1 -Package` and run `pwsh -File tests/release.ps1`. The [interface test](../../tests/designer.h) loads the Gravity CNN, runs the fixed comparison, tests Best, resizes both panels, changes speed, stops, switches to Current and starts another test. Inspect `continuous.png` and `small.png` in the new folder printed by the release script under `build/release tests`.
 
-## Stage 07 review
+## Stage 6 · Code Review - Be Critical / Bug fixes
 
 ### What the checks caught
 
@@ -230,7 +234,7 @@ In a disposable test directory, copy an earlier `continuous.png`, mark that copy
 
 ## Verifying the four fixes
 
-Instruction 024 returned to Stage 06 to correct each problem. For Stage 07, run `pwsh -File build.ps1 -Package` and then `pwsh -File tests/release.ps1` from the repository root. The [release script](../../tests/release.ps1) checks the exit status and error text of expected failures. A run that starts training or prints benchmark results during one of these checks fails.
+Instruction 024 completed the Stage 6 fixes. To verify them, run `pwsh -File build.ps1 -Package` and then `pwsh -File tests/release.ps1` from the repository root. The [release script](../../tests/release.ps1) checks the exit status and error text of expected failures. A run that starts training or prints benchmark results during one of these checks fails.
 
 1. **Verify the controller.** The [startup code](../../main.cpp) now checks whether the requested session loaded before it starts a profile. Repeat the missing-file example above and try an invalid session. Both should fail before the first flight. As a positive check, the 60-second profile of the saved Gravity CNN reported Current at update 20,904, matching the session, with 174,925 completed flights across three gravities. The flight count depends on the machine and workload.
 2. **Preserve recordings in both directions.** [Desk](../../src/desk.h) keeps separate display modes, history limits and replay selections for Train and Test. The [interface test](../../tests/designer.h) switches Test to 10 and Off. After stopping, it compares all 15 original training paths and opens Review flights. It also checks that changing Train to 10 and back leaves 15 stopped test paths intact. Reducing a history limit still trims that tab’s own recordings.

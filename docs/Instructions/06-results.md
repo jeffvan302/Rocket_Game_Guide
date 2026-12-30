@@ -1,4 +1,4 @@
-# Stage 07 · Orbit 1.0 verification report
+# Stage 6 · Orbit 1.0 verification report
 
 **Decision** — Keep C++20, CPU LibTorch, Qt Quick and the 2D vector hull as the first build. Show both recent history and replay by default. The CPU trainer learned to land in the tested environment. The most important limitation is coverage. Good scores on these scenarios do not establish reliability under other gravity settings or on different machines.
 

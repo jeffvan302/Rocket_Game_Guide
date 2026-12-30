@@ -1,12 +1,13 @@
 # Rocket Game Guide
 
-Learn to code with an AI assistant by building **Orbit**, a rocket landing simulator. Along the way, you’ll use machine learning to teach a rocket to land, then test how well it flies when gravity changes.
+Use this six-stage guide to develop software with a coding assistant. **Connect to GitHub once. Start each new feature at Stage 2 and repeat Stages 2–6.** The worked example is Orbit, a simulator that uses machine learning to teach a rocket to land.
 
-## Learn to build Orbit
+## Learn to build and extend a project
 
-- **[Start with the seven-stage learning guide](docs/README.md).** Follow the project from version control and requirements through planning, coding and code review.
-- **[Follow the numbered instructions](docs/Instructions/README.md).** Work through the requests in order and see how each decision shaped the code.
-- **[See the seven stages in practice](docs/Instructions/seven-stages-in-practice.md).** Find out how reviewing the plan prevented a scoring mistake and how testing uncovered a bug in saved sessions.
+- **[Follow the six stages](docs/README.md).** Start a project, plan its backend, challenge assumptions, implement the plan and fix bugs.
+- **[Copy the iteration template](docs/Instructions/iteration-template.md).** Record what should change, what should keep working and how to check both.
+- **[See two iterations of Orbit](docs/Instructions/six-stages-in-practice.md).** Follow the initial build and the later addition of continuous testing.
+- **[Read the numbered project instructions](docs/Instructions/README.md).** Trace the requests, decisions and experiments behind the example.
 
 ## Use Orbit
 
@@ -47,7 +48,7 @@ Test results stay in memory until another run, a settings or session change, or 
 3. To practice more levels, add them to the **Gravity pool**, keep earlier levels in the list and apply physics. Set the additional generations in Training, resume, and repeat the test. The pool randomly picks one gravity per flight. Resume updates Current. Best is a saved comparison for the active task.
 4. **Design → Gravity CNN** copies the layout only. To reproduce the example, start fresh with seed 7, 24 flights per generation and otherwise default settings. Train 80 generations at 9.5. Enable the pool with `6.8,8,9.5` and resume for 70 more. Changing the seed can lead to very different results.
 
-See the [Stage 7 gravity review](docs/Instructions/07-gravity-review.md) for experiments and limits.
+See the [Stage 6 gravity review](docs/Instructions/06-gravity-review.md) for experiments and limits.
 
 ### Command line
 
@@ -67,6 +68,6 @@ A generation count means additional generations. Use `--config` with a JSON obje
 
 ### Source and dependencies
 
-Orbit uses C++20, Qt Quick and the CPU distribution of LibTorch. Follow the [build instructions](docs/Instructions/06-development.md) to compile it from the [source repository](https://github.com/jeffvan302/Rocket_Game_Guide). The Python experiments are optional. See the notices folder for runtime information.
+Orbit uses C++20, Qt Quick and the CPU distribution of LibTorch. Follow the [build instructions](docs/Instructions/05-implement-the-plan.md) to compile it from the [source repository](https://github.com/jeffvan302/Rocket_Game_Guide). The Python experiments are optional. See the notices folder for runtime information.
 
-For a closer look at the implementation, explore the [network design lesson](docs/Instructions/06-part-2-network-design.md) and [code review](docs/Instructions/07-code-review.md).
+For a closer look at the implementation, explore the [network design lesson](docs/Instructions/05-part-2-network-design.md) and [code review](docs/Instructions/06-code-review.md).

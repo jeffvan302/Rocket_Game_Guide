@@ -1,4 +1,4 @@
-# Stage 03 · Define requirements
+# Stage 2 · Define requirements
 
 **Status — Planning baseline.** The goal is to train a neural network to land a rocket safely on a pad, watch it fly, and experiment with how it learns.
 
@@ -32,7 +32,7 @@ Use the [53 reference requirements](https://github.com/jeffvan302/ml_rocket_land
 
 [Instruction 010](README.md) replaces the animation pause in item 39 with a rolling training display and removes the old file import in item 48. Existing trained brains and legacy files are outside scope. The reference serves as a behavior and speed comparison only.
 
-The [implementation plan](04-implementation-plan.md) separates confirmed decisions from experiments. Keep the CPU as the neural network device through development. A later GPU comparison at code review requires a separate decision before changing the product.
+The [implementation plan](03-backend-implementation.md) separates confirmed decisions from experiments. Keep the CPU as the neural network device through development. A later GPU comparison at code review requires a separate decision before changing the product.
 
 ## Learning guide requirements
 
@@ -42,7 +42,7 @@ The [implementation plan](04-implementation-plan.md) separates confirmed decisio
 
 ## Iteration 2 testing options
 
-**Requests 019 and 020 · Additional requirements.** Retain all first-iteration requirements, including normal-speed viewing and the ability to resume training. This is a second pass through Stages 03–05, separate from the earlier Part 2 network editor.
+**Requests 019 and 020 · Additional requirements.** Retain all first-iteration requirements, including normal-speed viewing and the ability to resume training. This feature cycle began here at Stage 2 and continued through Stage 6. The earlier Part 2 network editor was a separate refinement.
 
 - **I2-01 · Replay speed** — Let a presenter change playback from 100% to roughly 300% mid-flight, independently of physics, control decisions, training and scoring.
 - **I2-02 · Continuous Test** — Fly the selected Current or Best controller repeatedly on fresh scenarios as it would operate in use, aiming for several completed flights per second regardless of viewing speed.
@@ -51,7 +51,7 @@ The [implementation plan](04-implementation-plan.md) separates confirmed decisio
 - **I2-05 · Safe return** — Keep both models, input statistics, optimizer state and training history unchanged. Stop to inspect the results and resume training only on request.
 - **I2-06 · Network workspace** — Let the user drag the right panel farther left on wide screens to enlarge Current, Best and Design while keeping the simulator and both charts usable.
 
-The [iteration 2 plan and critical review](iteration-2-testing.md) distinguish these decisions from proposed sampling targets and layout limits. See the [implementation and verification](iteration-2-testing.md#stage-06-implementation) for the choices tested in Orbit.
+The [iteration 2 plan and critical review](iteration-2-testing.md) distinguish these decisions from proposed sampling targets and layout limits. See the [implementation and verification](iteration-2-testing.md#stage-5--implement-the-plan) for the choices tested in Orbit.
 
 ## How to add a requirement
 
@@ -59,4 +59,6 @@ The [iteration 2 plan and critical review](iteration-2-testing.md) distinguish t
 2. Give each new outcome the next available ID. Keep the ID when you revise the wording.
 3. Describe what the player or learner should be able to do in one sentence. Save technical choices for planning.
 
-**Checkpoint** — Read through the list together and agree on what belongs in the first version. Then move on to the [implementation plan](04-implementation-plan.md).
+**Checkpoint** — Read through the list together and agree on what belongs in the first version.
+
+[Six-stage guide](../README.md) · [Orbit example](six-stages-in-practice.md) · [Stage 3 · Backend implementation](03-backend-implementation.md)

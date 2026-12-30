@@ -1,6 +1,8 @@
-# Stage 04 · Implementation plan
+# Stage 3 · Backend implementation
 
-**Iteration 2 proposal.** See the [workflow and delivery sequence](iteration-2-testing.md#delivery-sequence) for faster demonstrations, continuous testing, gravity coverage and a wider network workspace. The original nine phases below remain the baseline.
+**Orbit example.** This plan describes the simulator, trainer and saved sessions, how the interface uses them, and which checks will prove they work. Review the plan in [Stage 4](04-plan-review.md) before [implementing it in Stage 5](05-implement-the-plan.md).
+
+**Iteration 2.** See the [workflow and delivery sequence](iteration-2-testing.md#delivery-sequence) for faster demonstrations, continuous testing, gravity coverage and a wider network workspace. The original nine phases below remain the baseline.
 
 **Design goal** — Maximize improvement in safe landings per second of CPU training while showing learners how the controller improves. Run the trainer separately from the display. Benchmark a native C++ trainer using LibTorch against Python PyTorch. Start with Qt Quick for the interface and choose the final stack from measured results.
 
@@ -14,13 +16,13 @@
 | D4 · C | Train from fresh weights and use a new versioned session format. No legacy imports or exports. |
 | D5 · B | Prioritize successful learning per elapsed second. Use raw throughput to diagnose costs. Teach the optimized solution and explain the measurements behind it. |
 | D6 · A, D or E | Choose realistic 2D, realistic 2D with instruments, or 3D by the cost of showing learning in progress. Keep essential telemetry in every option. |
-| Neural network | CPU only for training, inference, and evaluation in this iteration. GPU rendering is independent. Reserve any neural GPU trial for Stage 07. |
+| Neural network | CPU only for training, inference, and evaluation in this iteration. GPU rendering is independent. Reserve any neural GPU trial for Stage 6. |
 | Best controller · A | Save the exact pre-update controller and normalization state that earned the winning complete generation's score. |
 | Training display | Offer fading history, one human-speed replay, and both together. Compare usability and speed before choosing the default. |
 
 ## Compare the platforms
 
-Use the same CPU training workload to compare renderers against the [requirements](03-requirements.md). PyTorch is the first candidate. Starting fresh removes the need to preserve a particular model library.
+Use the same CPU training workload to compare renderers against the [requirements](02-requirements.md). PyTorch is the first candidate. Starting fresh removes the need to preserve a particular model library.
 
 | Windows interface | Graphics and tools | Trade-off for this project |
 | --- | --- | --- |
@@ -45,9 +47,9 @@ Use matched PyTorch releases where available. Log library versions, compiler opt
 
 ## Delivery sequence
 
-The [Stage 05 decisions](05-plan-review.md#decision-record) are settled. Start with Phase A. Keep the [confirmed decisions](#confirmed-decisions) in force. The letters A–I identify work within Stage 06. They do not add stages to the guide.
+The [Stage 4 decisions](04-plan-review.md#decision-record) are settled. Start with Phase A. Keep the [confirmed decisions](#confirmed-decisions) in force. The letters A–I identify work within Stage 5. They do not add stages to the guide.
 
-Use the [acceptance checklist](04-acceptance-checklist.md) alongside this plan. It assigns each original requirement to a phase and describes how to verify it. The checks are planned, not executed.
+Use the [acceptance checklist](03-acceptance-checklist.md) alongside this plan. It assigns each original requirement to a phase and describes how to verify it. The checks are planned, not executed.
 
 ### A · Establish the baseline and prove the Windows setup
 
@@ -124,8 +126,8 @@ Use the [acceptance checklist](04-acceptance-checklist.md) alongside this plan. 
 ### I · Package, teach, and hand off to review
 
 - Build the self-contained Windows 11 x64 distribution, document dependencies and notices, and test offline first launch, relaunch, writable save locations, spaces in paths, CPU operation without any GPU compute runtime, and normal shutdown under a standard user account.
-- Run every [acceptance check](04-acceptance-checklist.md) on the release candidate. Repeat the benchmarks below. Distinguish failures from tests that could not run.
-- Have a learner follow the guide from a fresh checkout through training and resumed playback. Fix missing steps, record remaining risks, and give [Stage 07](07-code-review.md) the revision, reports, and reproducible failure cases.
+- Run every [acceptance check](03-acceptance-checklist.md) on the release candidate. Repeat the benchmarks below. Distinguish failures from tests that could not run.
+- Have a learner follow the guide from a fresh checkout through training and resumed playback. Fix missing steps, record remaining risks, and give [Stage 6](06-code-review.md) the revision, reports, and reproducible failure cases.
 
 **Exit check** — Every requirement has a recorded result or an explicit gap. Development remains open until the final review and required fixes are complete.
 
@@ -198,7 +200,7 @@ For playback, record one minute of the same flight sequence with effects disable
 
 ## Experiments and review cycle
 
-| Experiment | Evidence to bring to Stage 07 |
+| Experiment | Evidence to bring to Stage 6 |
 | --- | --- |
 | Python PyTorch versus C++ LibTorch | Same compiled physics and matched CPU workloads. Compare learning curves, time to target, memory, and deployment cost. |
 | History, replay, and both | Compare visual preference, comprehension, delays, stutter, and effect on learning. Select the default and document the recent-flight ranking rule separately. |
@@ -206,8 +208,10 @@ For playback, record one minute of the same flight sequence with effects disable
 | Qt Quick and alternative renderers | Compare frame times, input latency, display lag, and training throughput using identical flights and window dimensions. Try another toolkit if Qt misses the goals. |
 | Realistic 2D, instrumented 2D, and 3D | Compare visual clarity and performance with the same 15 flights. Compare 10 and 20 on the leading options. Favor the clearest view among those with equivalent training speed. |
 | Memory and distribution | Measure idle and peak memory, growth across repeated runs, packaged and installed sizes, offline launch time, and cost of bundled dependencies. |
-| Optional Stage 07 device trial | Keep CPU as the shipping configuration. If a compatible test backend is available, benchmark CPU and GPU separately in a test build using the same models and workload, including transfers and simultaneous rendering. Otherwise record the gap. |
+| Optional Stage 6 device trial | Keep CPU as the shipping configuration. If a compatible test backend is available, benchmark CPU and GPU separately in a test build using the same models and workload, including transfers and simultaneous rendering. Otherwise record the gap. |
 
 Calculate display overhead as `100 × (1 − visible steps/s ÷ history-off steps/s)` for matched runs. Report the headless comparison too. Repeat runs to separate measurement noise from consistent losses. Use the 5% display cost threshold to investigate overhead. Rank designs by sustained learning and success at equal time. The 60 FPS target remains provisional.
 
-**Next** — Begin with Phase A when development starts. Follow the [Stage 05 decision record](05-plan-review.md#decision-record). At [Stage 07](07-code-review.md), use measured results to reopen the affected phases, plan changes, rerun the comparisons, and review again. Keep CPU training unless a subsequent decision changes it.
+Keep the [Stage 4 decisions](04-plan-review.md#decision-record) with the plan. At Stage 6, use measured results to decide whether to reopen a requirement. Keep CPU training unless a subsequent decision changes it.
+
+[Six-stage guide](../README.md) · [Orbit example](six-stages-in-practice.md) · [Stage 4 · Critical review of the plan and assumptions](04-plan-review.md)

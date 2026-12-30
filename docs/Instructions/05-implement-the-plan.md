@@ -1,6 +1,6 @@
-# Stage 06 · Build Orbit
+# Stage 5 · Implement the plan
 
-Use the [implementation plan](04-implementation-plan.md) and checkpoints in Git history to follow the implementation. Work from the root of this repository in PowerShell. The final application is named Orbit.
+Use the [implementation plan](03-backend-implementation.md) and checkpoints in Git history to follow the implementation. Work from the root of this repository in PowerShell. The final application is named Orbit.
 
 ## A · Establish a reference
 
@@ -46,7 +46,7 @@ To isolate PPO update overhead, use a developer PowerShell with matching CPU Pyt
 
 Launch `dist\Orbit\Orbit.exe`. Choose a seed and flight count. Start training and pause. The worker finishes the current generation before returning control. Stop finishes the flights in progress. A partial generation stays visible and cannot win. The worker saves the final state before the interface switches back to evaluation.
 
-Change gravity or rewards, apply, and resume. The optimizer continues from the current controller. A new comparison group keeps scores from different tasks separate. Save before changing the architecture. In the [Part 2 network editor](06-part-2-network-design.md), edit the hidden layers and choose Build new network. The compact string on the left summarizes the active architecture.
+Change gravity or rewards, apply, and resume. The optimizer continues from the current controller. A new comparison group keeps scores from different tasks separate. Save before changing the architecture. In the [Part 2 network editor](05-part-2-network-design.md), edit the hidden layers and choose Build new network. The compact string on the left summarizes the active architecture.
 
 ## G · Read the instrument panels
 
@@ -88,4 +88,6 @@ Run `dist\Orbit\Orbit.exe` for the real desktop. The entire Orbit folder is requ
 | Save and resume | `337f1e1` |
 | Integration and desktop | `6d49d5c` |
 
-Use `git worktree add ../Orbit-flight 9a1ea72` to explore a checkpoint without changing your current checkout. Early checkpoints intentionally contain only the lessons implemented up to that point. Follow the [review findings](07-code-review.md) before treating the build as validated on a new machine.
+Use `git worktree add ../Orbit-flight 9a1ea72` to explore a checkpoint without changing your current checkout. Early checkpoints intentionally contain only the lessons implemented up to that point. Follow the [review findings](06-code-review.md) before treating the build as validated on a new machine.
+
+[Six-stage guide](../README.md) · [Orbit example](six-stages-in-practice.md) · [Stage 6 · Code Review - Be Critical / Bug fixes](06-code-review.md)

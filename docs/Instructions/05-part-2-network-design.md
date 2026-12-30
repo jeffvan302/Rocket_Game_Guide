@@ -1,6 +1,6 @@
 # Implementation Part 2 · Design a rocket controller
 
-This refinement continues [Stage 06](06-development.md). Start with a working copy of Orbit 1.2. The experiment asks whether a small network can use fewer weights and still learn to land in the same amount of training time.
+This refinement continues [Stage 5](05-implement-the-plan.md). Start with a working copy of Orbit 1.2. The experiment asks whether a small network can use fewer weights and still learn to land in the same amount of training time.
 
 ## 1. Read the brain before editing it
 
@@ -72,6 +72,6 @@ The smaller model completed fewer updates in this trial. Both winners reached th
 1. Trace the shape checks in [settings.h](../../src/settings.h). Keep the dense syntax for existing sessions and parse convolution, pool sizes and channel counts before allocating weights. Change a kernel on a trained session and verify that incompatible state is rejected.
 2. Compare the scalar flight path with batched LibTorch operations in [model.cpp](../../src/model.cpp). The two paths must agree on channel order, activation and which trailing samples are skipped. Verify that filter weights learn and that a resumed session matches an uninterrupted one.
 3. Follow [Designer.qml](../../ui/Designer.qml) for draft editing and [scope.cpp](../../src/scope.cpp) for node hit testing, shared connections and lighting. Connect the draft only when building a fresh session.
-4. Rebuild with `pwsh -File build.ps1 -Package`. Run `pwsh -File tests/release.ps1`. The [editor test](../../tests/designer.h) exercises hover, the CNN preset, invalid filters, keyboard editing and building. Review the screenshots under `build/release tests`. Check the [earlier review](07-results.md) for remaining hardware and long-run tests.
+4. Rebuild with `pwsh -File build.ps1 -Package`. Run `pwsh -File tests/release.ps1`. The [editor test](../../tests/designer.h) exercises hover, the CNN preset, invalid filters, keyboard editing and building. Review the screenshots under `build/release tests`. Check the [earlier review](06-results.md) for remaining hardware and long-run tests.
 
 **Part 2 verification.** Both CTest suites and the packaged runtime checks passed, including an extraction in a separate directory. After recompression, all 1,417 archive files matched that tested extraction byte for byte. A dense session from Orbit 1.0 trained for two generations of eight games and continued for two more in each version. The saved results matched apart from the timestamp. In one Windows run of `Orbit.exe gui --profile 2 --traces 15 --mesh` with sky motion, the 95th percentile frame interval was 16.4 ms and the 99th was 33.8 ms. This is a single machine observation with occasional longer frames.

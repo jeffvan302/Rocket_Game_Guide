@@ -1,10 +1,10 @@
-# Stage 05 · Critical review of the plan
+# Stage 4 · Critical review of the plan and assumptions
 
-**Iteration 2 proposal.** The [critical review of continuous Test, gravity coverage and layout](iteration-2-testing.md#critical-review-at-stage-05) records the [remaining design choices](iteration-2-testing.md#decisions-before-coding). The verdict below applies to the original plan.
+**Iteration 2.** The [critical review of continuous Test, gravity coverage and layout](iteration-2-testing.md#stage-4--critical-review-of-the-plan-and-assumptions) records the [remaining design choices](iteration-2-testing.md#decisions-before-coding). The verdict below applies to the original plan.
 
-**Stage 05 verdict — Both decisions resolved.** The [plan](04-implementation-plan.md) is ready to enter Stage 06, starting with Phase A. The original review findings below explain why the decisions matter. No application tests or benchmarks have run.
+**Stage 4 verdict — Both decisions resolved.** The [plan](03-backend-implementation.md) is ready to enter Stage 5, starting with Phase A. The original review findings below explain why the decisions matter. At this point in the first iteration, application tests and benchmarks were still ahead.
 
-**Evidence reviewed** — The [requirements](03-requirements.md), [acceptance checklist](04-acceptance-checklist.md), and guide revision `f7a6987`, compared with the reference trainer at `9a36f08`. Findings about the original code come from reading it. Timing examples are illustrative.
+**Evidence reviewed** — The [requirements](02-requirements.md), [acceptance checklist](03-acceptance-checklist.md), and guide revision `f7a6987`, compared with the reference trainer at `9a36f08`. Findings about the original code come from reading it. Timing examples are illustrative.
 
 ## Critical findings
 
@@ -26,7 +26,7 @@ At 150 completions per second, the latest 15 flights span roughly 0.1 seconds. T
 
 The proposed ten-generation timing run can measure throughput even if neither model ever lands. Matched seeds alone do not guarantee matched starting states when parallel flights finish in a different order. A curriculum or reward change can also inflate scores.
 
-**Before E**, record starting states independently of worker order. Compare physics with fixed actions, then compare training with fresh models at equal step budgets and at equal elapsed time. Use a fixed set of unseen starts, including each configured gravity, and report landing rates by seed and difficulty. Keep all held-out flights out of learning and best-model selection. Compare against the untrained model as well as the original. If all runs score zero, extend the learning trial and report the result as inconclusive until it discriminates. Rank by [learning progress per second](04-implementation-plan.md#learning-progress-per-second). Keep raw throughput diagnostic.
+**Before E**, record starting states independently of worker order. Compare physics with fixed actions, then compare training with fresh models at equal step budgets and at equal elapsed time. Use a fixed set of unseen starts, including each configured gravity, and report landing rates by seed and difficulty. Keep all held-out flights out of learning and best-model selection. Compare against the untrained model as well as the original. If all runs score zero, extend the learning trial and report the result as inconclusive until it discriminates. Rank by [learning progress per second](03-backend-implementation.md#learning-progress-per-second). Keep raw throughput diagnostic.
 
 ### 4. High · The original plan postpones the riskiest integration
 
@@ -60,10 +60,12 @@ Starting with packaging, multiple processes, and a GUI can overwhelm a new progr
 | A–E · Experiment | Does C++ improve learning? | Compare Python PyTorch and C++ LibTorch with the same compiled physics. Judge success at equal elapsed time and report improvement per second. |
 | During A–I | How much speed can the interface cost? | Use 5% median loss versus the same window with history off as a proposed investigation threshold. Report headless loss too. If loss persists beyond run variability, simplify and retest. This is not a user-approved release limit. |
 | During A–I | Which toolkit, hardware floor, package size, and graphics detail are acceptable? | Measure first. Record the lowest tested configuration, integrated graphics coverage, and actual costs. Escalate observed trade-offs instead of promising broad support. |
-| At Stage 07 | Do the measurements support another iteration? | Recheck assumptions against the evidence. Keep any neural GPU comparison isolated from the CPU release. |
+| At Stage 6 | Do the measurements support another iteration? | Recheck assumptions against the evidence. Keep any neural GPU comparison isolated from the CPU release. |
 
 ## What to report at both reviews
 
 Lead with the finding that matters most to the user. For each significant finding, explain what you observed, what remains uncertain, why it matters, and what you recommend. Include the trade-off and a way to check whether the recommendation works. If the evidence supports keeping the current approach, say why.
 
-**Checkpoint** — Both choices are recorded in [instruction 012](README.md). Carry unresolved measurements into [Stage 07](07-code-review.md).
+**Checkpoint** — Both choices are recorded in [instruction 012](README.md). Carry unresolved measurements into [Stage 6](06-code-review.md).
+
+[Six-stage guide](../README.md) · [Orbit example](six-stages-in-practice.md) · [Stage 5 · Implement the plan](05-implement-the-plan.md)

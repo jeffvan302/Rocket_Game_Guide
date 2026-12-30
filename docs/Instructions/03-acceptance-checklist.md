@@ -1,10 +1,10 @@
-# Stage 04 · Acceptance checklist
+# Stage 3 · Acceptance checklist
 
-**Iteration 2 supplement.** Use the [proposed acceptance checks for I2-01 through I2-06](iteration-2-testing.md#acceptance-checks) alongside this checklist. See the [measured results](iteration-2-testing.md#stage-07-review) and [follow-up regression checks](iteration-2-testing.md#verifying-the-four-fixes) for completed checks and remaining limitations.
+**Iteration 2 supplement.** Use the [proposed acceptance checks for I2-01 through I2-06](iteration-2-testing.md#acceptance-checks) alongside this checklist. See the [measured results](iteration-2-testing.md#stage-6--code-review---be-critical--bug-fixes) and [follow-up regression checks](iteration-2-testing.md#verifying-the-four-fixes) for completed checks and remaining limitations.
 
-Return to the [implementation plan](04-implementation-plan.md). This checklist covers [reference revision 9a36f08](https://github.com/jeffvan302/ml_rocket_lander/blob/9a36f086a161f904ce572b5d0fdb6e85c180ba0b/project_requirements.md). The original item numbers and the new guide's R01–R10 identifiers are separate.
+Return to the [implementation plan](03-backend-implementation.md). This checklist covers [reference revision 9a36f08](https://github.com/jeffvan302/ml_rocket_lander/blob/9a36f086a161f904ce572b5d0fdb6e85c180ba0b/project_requirements.md). The original item numbers and the new guide's R01–R10 identifiers are separate.
 
-**First build reviewed.** See the [verification report](07-results.md) for executed tests, partial coverage, and remaining gaps. The list below defines the checks to repeat. The phase identifies where the check starts. Repeat integrated checks on the packaged build. For every result, record the build revision, setup, expected and observed behavior, pass/fail/blocked status, and a link to evidence. A blocked check stays open. Record an agreed replacement for any changed technology constraint.
+**First build reviewed.** See the [verification report](06-results.md) for executed tests, partial coverage, and remaining gaps. The list below defines the checks to repeat. The phase identifies where the check starts. Repeat integrated checks on the packaged build. For every result, record the build revision, setup, expected and observed behavior, pass/fail/blocked status, and a link to evidence. A blocked check stays open. Record an agreed replacement for any changed technology constraint.
 
 ## Guide and Windows goals
 
@@ -23,7 +23,7 @@ Return to the [implementation plan](04-implementation-plan.md). This checklist c
 
 ## Live history checks
 
-Use the [recent flight display design](04-implementation-plan.md#recent-flight-display). These test cases assume the proposed 15-flight capacity.
+Use the [recent flight display design](03-backend-implementation.md#recent-flight-display). These test cases assume the proposed 15-flight capacity.
 
 - [ ] After 5 generations of 10 flights, verify IDs 36–50 in completion order, including the final five from generation 4. Confirm 50 is brightest, older flights are progressively fainter, and 35 is gone. Repeat at capacities 10 and 20.
 - [ ] Complete several parallel flights out of launch order. Check that their paths and final poses match recorded coordinates and their own outcomes. Distinguish all four results even without color. Additional PPO passes must leave the count unchanged.
@@ -32,9 +32,9 @@ Use the [recent flight display design](04-implementation-plan.md#recent-flight-d
 - [ ] Pause, inspect the final snapshot, evaluate either model, then resume. Confirm evaluation contributes no training traces. Restart and load another session while stale updates are pending. Check that old traces do not reappear.
 - [ ] With fixed CPU inputs and seeds, compare training with capture off, capture only, and the full display. Compare actions, rewards, model updates, and outcomes within declared tolerances. Include the cost of simultaneous completions and a long run for memory growth.
 
-## Stage 05 review checks
+## Stage 4 review checks
 
-These supplement the 53 reference items. Apply the [confirmed choices](05-plan-review.md#decision-record) to the following tests.
+These supplement the 53 reference items. Apply the [confirmed choices](04-plan-review.md#decision-record) to the following tests.
 
 - [ ] **A, E, G · Load.** Stress the display with simultaneous completions and a deliberately slow consumer. Confirm the latest window recovers, controls still work, and a separate replay never changes counts. Compare overhead with history off and with headless training.
 - [ ] **A, E · C++ comparison.** Verify a Release CPU LibTorch trial starts on clean Windows 11 x64 without Python. Compare fixed-batch predictions, losses, gradients, and one update with Python PyTorch before timing full training with identical physics.
@@ -114,4 +114,4 @@ Use the final executable name and test runner chosen during implementation. Reco
 3. Train headlessly for one generation of four games, save to a new session, and verify the output file.
 4. Load that same file into a fresh process and train for one additional generation of two games. Verify the original history remains and the new results were appended.
 
-**Review handoff** — Attach the results and benchmark data to [Stage 07](07-code-review.md). Report known differences, unsupported configurations, and remaining risks separately from passed checks.
+**Review handoff** — Attach the results and benchmark data to [Stage 6](06-code-review.md). Report known differences, unsupported configurations, and remaining risks separately from passed checks.

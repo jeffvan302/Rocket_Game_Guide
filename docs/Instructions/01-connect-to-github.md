@@ -1,6 +1,6 @@
-# Stage 01 · Connect to GitHub
+# Stage 1 · Connect to GitHub
 
-**Before you write code**, give your coding assistant the [version control mandate](../README.md). If you're working on your own, follow the same routine yourself.
+**Before you write code**, give your coding assistant the [version control mandate](../README.md#stage-1--connect-to-github). If you're working on your own, follow the same routine yourself.
 
 Git records each saved revision as a *commit* on your computer. A *push* copies commits to a service such as GitHub. Imagine the rocket lands correctly, then a change to the engine makes it crash. If you committed the working version, you can go back and compare the two. If you also pushed it, you can retrieve it on another computer.
 
@@ -51,7 +51,7 @@ git switch main
 
 ## 4. Continue on another computer
 
-On the first computer, check your work, commit your changes, and push them to your repository. [Stage 02](02-set-up-the-guide.md) shows how to do this for the guide. A file saved only on your first computer won't appear on the second one.
+On the first computer, check your work, commit your changes, and push them to your repository. The [optional maintainer notes](maintaining-the-guide.md#4-publish-completed-changes) show how to publish documentation changes. A file saved only on your first computer won't appear on the second one.
 
 On the second computer, install Git and sign in with an account that has access if the repository is private. For a first visit, follow steps 1 and 2 using your repository's URL and folder name. If you already have a clone, update it as follows.
 
@@ -64,3 +64,5 @@ git pull --ff-only
 If Git reports that the histories have diverged, stop and review the local and remote commits before proceeding.
 
 **Checkpoint** — Run `git log -1 --oneline` on both computers on `main`. If no one has pushed another change, the latest commit ID and message should match.
+
+[Six-stage guide](../README.md) · [Orbit example](six-stages-in-practice.md) · [Stage 2 · Define requirements](02-requirements.md)
