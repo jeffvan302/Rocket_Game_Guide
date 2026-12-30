@@ -137,6 +137,15 @@ These decisions resolve entry 011's open questions and refine the performance pr
 2. Consider 100–300% replay and a continuous Test action using Current or Best. Show multiple flights, landing rate, peak score and mean score without learning.
 3. Include testing across gravity levels. [Plan the changes and review the risks](iteration-2-testing.md) before writing code.
 
+## 020 · Iteration 2 — Refine evaluation and the wide-screen layout
+
+1. Keep viewing speed independent of physics. Test the selected model on fresh scenarios without changing its weights, training statistics or optimizer state. Count each flight only once.
+2. Compare gravity levels over enough varied starts of similar difficulty. Assess [coverage per level](iteration-2-testing.md#how-to-compare-gravity-levels) without requiring identical starts in continuous Test.
+3. During Test, split the chart area equally between training on the left and testing on the right.
+4. Let the user drag the network panel farther left to enlarge both the network view and the editor.
+
+These decisions refine [request 019](03-requirements.md#iteration-2-testing-options). See the [layout and acceptance checks](iteration-2-testing.md#wide-screen-layout). Work remains in Stages 03–05.
+
 ## How to record the next instruction
 
 Insert the next numbered entry above this section. Group related requests from the same message as numbered items. Link each entry to the stage it affects. Several instructions can contribute to one stage.

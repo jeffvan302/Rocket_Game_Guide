@@ -42,15 +42,16 @@ The [implementation plan](04-implementation-plan.md) separates confirmed decisio
 
 ## Iteration 2 testing options
 
-**New request 019 · Proposed additions.** Keep all first-iteration requirements, including normal-speed viewing and the ability to resume training. Assess I2-01 independently from continuous testing (I2-02 through I2-05). This is a second pass through Stages 03–05, separate from the earlier Part 2 network editor.
+**Requests 019 and 020 · Additional requirements.** Retain all first-iteration requirements, including normal-speed viewing and the ability to resume training. This is a second pass through Stages 03–05, separate from the earlier Part 2 network editor.
 
-- **I2-01 · Replay speed** — Let a presenter shorten a demonstration by changing playback from normal speed (100%) up to roughly 300% mid-flight, preserving the trajectory, actions, score and outcome.
-- **I2-02 · Continuous Test** — Repeatedly fly the selected Current or Best controller on varied starts with no learning. Aim for several completed flights per second, independent of display speed.
-- **I2-03 · Live results** — Show recent test flights and let the viewer track completed flights, landing rate, peak score and mean score over time. Keep test and training results separate.
-- **I2-04 · Gravity comparison** — Support one or more test gravity levels, matched starts and results by level and overall. Preserve the training gravity settings.
-- **I2-05 · Safe return** — Stop testing, inspect the final results and explicitly resume training with both models and all training progress unchanged.
+- **I2-01 · Replay speed** — Let a presenter change playback from 100% to roughly 300% mid-flight, independently of physics, control decisions, training and scoring.
+- **I2-02 · Continuous Test** — Fly the selected Current or Best controller repeatedly on fresh scenarios as it would operate in use, aiming for several completed flights per second regardless of viewing speed.
+- **I2-03 · Live results** — During Test, split the graph area equally on wide screens. Keep training on the left and plot test landing rate, peak score and mean score on the right. Show completed counts and recent paths. Count each finished test flight exactly once, even if replayed.
+- **I2-04 · Gravity coverage** — Test one or more gravities with a comparable mix of varied starting conditions. Show completed sample counts and results per level and overall so learners can judge coverage. Exact starting positions need not match. Preserve the training pool and the separate fixed comparison.
+- **I2-05 · Safe return** — Keep both models, input statistics, optimizer state and training history unchanged. Stop to inspect the results and resume training only on request.
+- **I2-06 · Network workspace** — Let the user drag the right panel farther left on wide screens to enlarge Current, Best and Design while keeping the simulator and both charts usable.
 
-See the [iteration 2 plan and critical review](iteration-2-testing.md) for the proposed controls, impact assessment and acceptance checks. Implementation awaits review.
+The [iteration 2 plan and critical review](iteration-2-testing.md) distinguish these decisions from proposed sampling targets and layout limits. Implementation has not started.
 
 ## How to add a requirement
 

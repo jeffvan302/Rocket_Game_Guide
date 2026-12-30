@@ -1,6 +1,6 @@
 # Stage 05 · Critical review of the plan
 
-**Iteration 2 proposal.** The [critical review of continuous Test and replay speed](iteration-2-testing.md#critical-review-at-stage-05) has its own [open decisions](iteration-2-testing.md#decisions-before-coding). The verdict below applies to the original plan.
+**Iteration 2 proposal.** The [critical review of continuous Test, gravity coverage and layout](iteration-2-testing.md#critical-review-at-stage-05) records the [remaining design choices](iteration-2-testing.md#decisions-before-coding). The verdict below applies to the original plan.
 
 **Stage 05 verdict — Both decisions resolved.** The [plan](04-implementation-plan.md) is ready to enter Stage 06, starting with Phase A. The original review findings below explain why the decisions matter. No application tests or benchmarks have run.
 
