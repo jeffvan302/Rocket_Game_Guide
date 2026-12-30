@@ -40,6 +40,18 @@ The [implementation plan](04-implementation-plan.md) separates confirmed decisio
 - **R02** — Use machine learning techniques to teach programming concepts.
 - **R03** — Give learners step-by-step instructions they can follow to reproduce the project.
 
+## Iteration 2 testing options
+
+**New request 019 · Proposed additions.** Keep all first-iteration requirements, including normal-speed viewing and the ability to resume training. The two options can be assessed independently.
+
+- **I2-01 · Replay speed** — Let the viewer adjust playback from 100% to approximately 300% during a flight without changing its physics, actions, score or outcome.
+- **I2-02 · Continuous Test** — Repeatedly fly the selected Current or Best controller on varied starts with no learning. Aim for several completed flights per second, independent of display speed.
+- **I2-03 · Live results** — Show successive flights and update completed count, landing rate, peak score and mean score for the test. Keep training results separate.
+- **I2-04 · Gravity comparison** — Support one or more test gravity levels, matched starts and results by level and overall. Preserve the training gravity settings.
+- **I2-05 · Safe return** — Stop testing without changing either model or training progress. Let the user explicitly resume training.
+
+See the [iteration 2 plan and critical review](iteration-2-testing.md) for the proposed controls, impact assessment and acceptance checks. Implementation awaits review.
+
 ## How to add a requirement
 
 1. Record the request in the [instruction log](README.md).
