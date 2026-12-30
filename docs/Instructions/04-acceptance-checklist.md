@@ -1,5 +1,7 @@
 # Stage 04 · Acceptance checklist
 
+**Iteration 2 supplement.** Use the [proposed acceptance checks for I2-01 through I2-05](iteration-2-testing.md#acceptance-checks) alongside this checklist. Those checks have not been run.
+
 Return to the [implementation plan](04-implementation-plan.md). This checklist covers [reference revision 9a36f08](https://github.com/jeffvan302/ml_rocket_lander/blob/9a36f086a161f904ce572b5d0fdb6e85c180ba0b/project_requirements.md). The original item numbers and the new guide's R01–R10 identifiers are separate.
 
 **First build reviewed.** See the [verification report](07-results.md) for executed tests, partial coverage, and remaining gaps. The list below defines the checks to repeat. The phase identifies where the check starts. Repeat integrated checks on the packaged build. For every result, record the build revision, setup, expected and observed behavior, pass/fail/blocked status, and a link to evidence. A blocked check stays open. Record an agreed replacement for any changed technology constraint.

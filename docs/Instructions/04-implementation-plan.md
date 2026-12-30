@@ -1,5 +1,7 @@
 # Stage 04 · Implementation plan
 
+**Iteration 2 proposal.** See the [workflow and delivery sequence](iteration-2-testing.md#delivery-sequence) for faster demonstrations and continuous testing. The original nine phases below remain the baseline.
+
 **Design goal** — Maximize improvement in safe landings per second of CPU training while showing learners how the controller improves. Run the trainer separately from the display. Benchmark a native C++ trainer using LibTorch against Python PyTorch. Start with Qt Quick for the interface and choose the final stack from measured results.
 
 ## Confirmed decisions

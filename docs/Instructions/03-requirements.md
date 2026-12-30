@@ -42,13 +42,13 @@ The [implementation plan](04-implementation-plan.md) separates confirmed decisio
 
 ## Iteration 2 testing options
 
-**New request 019 · Proposed additions.** Keep all first-iteration requirements, including normal-speed viewing and the ability to resume training. The two options can be assessed independently.
+**New request 019 · Proposed additions.** Keep all first-iteration requirements, including normal-speed viewing and the ability to resume training. Assess I2-01 independently from continuous testing (I2-02 through I2-05). This is a second pass through Stages 03–05, separate from the earlier Part 2 network editor.
 
-- **I2-01 · Replay speed** — Let the viewer adjust playback from 100% to approximately 300% during a flight without changing its physics, actions, score or outcome.
+- **I2-01 · Replay speed** — Let a presenter shorten a demonstration by changing playback from normal speed (100%) up to roughly 300% mid-flight, preserving the trajectory, actions, score and outcome.
 - **I2-02 · Continuous Test** — Repeatedly fly the selected Current or Best controller on varied starts with no learning. Aim for several completed flights per second, independent of display speed.
-- **I2-03 · Live results** — Show successive flights and update completed count, landing rate, peak score and mean score for the test. Keep training results separate.
+- **I2-03 · Live results** — Show recent test flights and let the viewer track completed flights, landing rate, peak score and mean score over time. Keep test and training results separate.
 - **I2-04 · Gravity comparison** — Support one or more test gravity levels, matched starts and results by level and overall. Preserve the training gravity settings.
-- **I2-05 · Safe return** — Stop testing without changing either model or training progress. Let the user explicitly resume training.
+- **I2-05 · Safe return** — Stop testing, inspect the final results and explicitly resume training with both models and all training progress unchanged.
 
 See the [iteration 2 plan and critical review](iteration-2-testing.md) for the proposed controls, impact assessment and acceptance checks. Implementation awaits review.
 
