@@ -87,6 +87,15 @@ This updates entries 007–009. See the [confirmed decisions](04-implementation-
 2. Record what is ready, which decisions need input, and what still requires experiments.
 3. Link findings to [Stage 05](05-plan-review.md) and the [additional checks](04-acceptance-checklist.md#stage-05-review-checks).
 
+## 012 · Confirm model selection and display options
+
+1. Select the exact controller that flew the winning generation, including its normalization statistics.
+2. Implement fading history and human-speed replay as selectable views, separately and together. Compare usability and appearance. Consider a best recent flight, leaving the metric for later.
+3. Prioritize [learning success over time](04-implementation-plan.md#learning-progress-per-second). Use flights per second for diagnosis.
+4. Test [direct C++ PyTorch training with LibTorch](04-implementation-plan.md#cpu-trainer-comparison) against Python and measure Qt Quick latency and stutter independently. Retain CPU training.
+
+These decisions resolve entry 011's open questions and refine the performance priority in entry 010.
+
 ## How to record the next instruction
 
 Insert the next numbered entry above this section. Group related requests from the same message as numbered items. Link each entry to the stage it affects. Several instructions can contribute to one stage.

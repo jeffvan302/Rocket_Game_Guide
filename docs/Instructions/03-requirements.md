@@ -6,11 +6,11 @@
 
 - **R04** — Deliver a self-contained Windows 11 x64 application with desktop and command-line modes. First launch must work offline without separate runtime installs.
 - **R05** — Rebuild from scratch using the features of [Rocket Landing Lab at revision 9a36f08](https://github.com/jeffvan302/ml_rocket_lander/blob/9a36f086a161f904ce572b5d0fdb6e85c180ba0b/README.md) as the baseline, subject to the changes below.
-- **R06** — Maximize simulation and training throughput, measured in simulation steps and completed games per second.
+- **R06** — Maximize improvement in safe landing success per elapsed second of training. Compare success at equal time budgets and track time to sustained success.
 - **R07** — Improve the graphics and keep the interface responsive during training, playback, and window resizing.
 - **R08** — Train new models from scratch. Save and resume sessions created by this application only.
 - **R09** — Run neural network training and inference on the CPU. Graphics may use the GPU.
-- **R10** — Show actual training flights as they finish, including where rockets land or crash. Fade older flights as newer ones arrive without making training wait for the display.
+- **R10** — Show actual training flights as they finish, including where rockets land or crash. Fade older flights as newer ones arrive without making training wait for the display. Offer fading history, a human-speed replay, and a combined view.
 
 ## What feature parity covers
 
@@ -22,7 +22,7 @@ Use the [53 reference requirements](https://github.com/jeffvan302/ml_rocket_land
 | Verification | Independently testable components, automated regression tests, smoke checks, and short training runs from scratch and from a saved session | 6–7, 49–50 |
 | Flight | Custom 2D physics, varied starting conditions, continuous throttle and steering, fuel, wind, fixed or randomly selected gravity, and configurable landing limits | 8–10, 30–34 |
 | Learning | Actor-critic reinforcement learning with Proximal Policy Optimization (PPO), multiple games trained in batches, all 13 inputs, and consistent input normalization during training and playback | 11–13, 45 |
-| Training controls | Start, resume, pause after a generation, or stop after active flights finish. Rank complete generations by landing rate then mean score, and protect the best model from partial results. | 14–17, 25–26 |
+| Training controls | Start, resume, pause after a generation, or stop after active flights finish. Save the exact controller and input normalization used by the best complete generation, ranked by landing rate then mean score. Exclude partial results. | 14–17, 25–26 |
 | Experiments | Edit network layers and activations, PPO settings, physics, rewards, and penalties. Distinguish errors from warnings and apply compatible changes without losing training progress. | 20–21, 27–37 |
 | Live interface | Adaptive scrolling controls, rocket animation with trail and telemetry, active gravity, landing and score graphs, and a resizable view of all actor nodes and weighted connections | 23–24, 38–44 |
 | Playback | Show recent training flights while learning and refresh the graphs and network each generation. During evaluation, continuously fly the current or best model while paused or finished. Show the last result and counts for landings, crashes, offscreen losses, and timeouts. | 22, 26, 39, 51–53 |

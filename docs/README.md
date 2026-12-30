@@ -22,7 +22,7 @@ Start with [Stage 01](Instructions/01-connect-to-github.md) to try this workflow
 | [04 · Plan the implementation](Instructions/04-implementation-plan.md) | Compare platforms and plan the simulator, training, and graphics. | Each major choice has a reason and a way to test it. |
 | [05 · Critical review](Instructions/05-plan-review.md) | Check the assumptions behind the plan. | Each significant finding has a decision or test. |
 
-**Stage 05 review recorded.** Phase A can begin. Two [design choices](Instructions/05-plan-review.md#decision-record) remain before phases C and G. No application code or benchmark results exist yet.
+**Stage 05 decisions confirmed.** The [plan](Instructions/04-implementation-plan.md) is ready for Stage 06, Phase A. Compare CPU training in Python and C++ by how quickly landing success improves. Test fading history, a human-speed replay, and both together. No application code or benchmark results exist yet.
 
 ## What comes next
 

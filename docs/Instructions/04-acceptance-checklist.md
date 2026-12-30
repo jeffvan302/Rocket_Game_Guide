@@ -13,7 +13,7 @@ Return to the [implementation plan](04-implementation-plan.md). This checklist c
 | R03 | A–I | Reproduce setup, training, and resume from the documented commands and Git revisions. |
 | R04 | A, I | Launch both modes offline on clean Windows 11 x64 with no separate runtime or network downloads. Check integrated graphics. |
 | R05 | A–I | Verify the rebuild uses no original implementation or trained weights. Account for all 53 reference items, including the explicit changes to 39 and 48. |
-| R06 | E, I | Compare end-to-end CPU throughput, outcomes, memory, and packaged size against the original. |
+| R06 | E, I | Compare landing rates at equal elapsed time, percentage-point gains per second and time to sustained success. Include baseline success, failures to reach target, and run variability. |
 | R07 | G–I | Capture frame times, input latency, resize behavior, and readable playback with effects enabled. |
 | R08 | D, I | Start with fresh weights and round-trip a new session. Reject legacy formats without changing active state. |
 | R09 | C, I | Verify CPU inference, evaluation and updates even on a GPU-capable machine. Repeat without GPU compute packages. |
@@ -32,13 +32,16 @@ Use the [recent flight display design](04-implementation-plan.md#recent-flight-d
 
 ## Stage 05 review checks
 
-These supplement the 53 reference items. Resolve the two [open choices](05-plan-review.md#decision-record) before applying their respective tests.
+These supplement the 53 reference items. Apply the [confirmed choices](05-plan-review.md#decision-record) to the following tests.
 
 - [ ] **A, E, G · Load.** Stress the display with simultaneous completions and a deliberately slow consumer. Confirm the latest window recovers, controls still work, and a separate replay never changes counts. Compare overhead with history off and with headless training.
-- [ ] **C · Attribution.** Force an update that changes the controller's outputs. Use a fixture where the pre-update and post-update models rank differently. Confirm the saved winner matches the exact weights and normalization used for the winning measurement. Verify that a change to gravity or rewards preserves earlier winners without mixing rankings.
+- [ ] **A, E · C++ comparison.** Verify a Release CPU LibTorch trial starts on clean Windows 11 x64 without Python. Compare fixed-batch predictions, losses, gradients, and one update with Python PyTorch before timing full training with identical physics.
+- [ ] **G, H · Display choice.** Switch among history, replay, both, and off mid-run. Confirm counts, training randomness, and controller selection stay unchanged. Finish a replay after its trace ages out. Compare frame stalls, latency, learner comprehension and preference using the same recorded flights.
+- [ ] **G · Highlight experiment.** When a rule is selected, test ties, an empty window, all crashes, and an expired winner. Choose only from the latest window at selection time. Label the highlight and keep true landing rates visible.
+- [ ] **C · Attribution.** Force an update that changes the controller's outputs. Use a fixture where the pre-update and post-update models rank differently. Verify the winning weights and normalization match the pre-update snapshot after another update and save/reload. Confirm the current model advances and an exact tie leaves the incumbent intact. Verify that a change to gravity or rewards preserves earlier winners without mixing rankings.
 - [ ] **C · Learning math.** Check a two-step flight with rewards 1 and 2, zero value estimates, discount 0.5, and advantage decay 1. Before normalization, expect advantages 2 and 2. Confirm a following flight cannot affect them. Test single-step batches for finite updates and check the probability ratio is one before the first update on unchanged inputs and sampled actions.
 - [ ] **D · Continuity.** Compare six generations with a three-plus-three restart. Insert evaluation between runs. Verify the next starts, optimizer state, updates, metrics, and best selection within predeclared tolerances. A corrupt optimizer state must leave the running session intact.
-- [ ] **E · Learning quality.** Compare against the untrained and original controllers on held-out starts at equal step and time budgets. Report results by seed and gravity. Escalate inconclusive or degraded results.
+- [ ] **E · Learning quality.** Compare against untrained and reference controllers using reserved starts at equal step and time budgets. Confirm that an implementation completing more flights but landing less successfully at equal time cannot win. Report results by seed and gravity. Escalate inconclusive or degraded results.
 - [ ] **G, I · Memory.** Compare process memory and save size at 10, 100, and 1,000 generations and after repeated session resets. Account for history growth. Check that model copies and queued traces do not accumulate per generation.
 - [ ] **B, C, I · Teaching.** Verify a clean checkout can reproduce one predicted step and the four-game lesson before the final walkthrough.
 
