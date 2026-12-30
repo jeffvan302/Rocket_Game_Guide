@@ -316,7 +316,7 @@ ApplicationWindow {
                         Txt {text:"Actor network";font.pixelSize:16;font.weight:Font.DemiBold}
                         RowLayout {
                             Key {text:"Current";small:true;selected:!root.designing&&!root.best;Layout.fillWidth:true;onClicked:{root.designing=false;root.best=false;root.select()}}
-                            Key {text:"Best";small:true;enabled:!!stats.bestGen;selected:!root.designing&&root.best;Layout.fillWidth:true;onClicked:{root.designing=false;root.best=true;root.select()}}
+                            Key {objectName:"bestTab";text:"Best";small:true;enabled:!!stats.bestGen;selected:!root.designing&&root.best;Layout.fillWidth:true;onClicked:{root.designing=false;root.best=true;root.select()}}
                             Key {objectName:"designTab";text:designer.modified?"Design •":"Design";small:true;selected:root.designing;Layout.fillWidth:true;onClicked:root.designing=true}
                         }
                         Designer {
@@ -335,37 +335,31 @@ ApplicationWindow {
                             id: diagram;objectName:"diagram"
                             visible:!root.designing
                             panel:2;Layout.fillHeight:true;Layout.fillWidth:true
-                            property var info: []
+                            property var info: ({})
                             function inspectNode() {
-                                info = nodeInfo(pointer.mouseX,pointer.mouseY).split("|")
+                                if (visible && pointer.containsMouse)
+                                    info = nodeInfo(pointer.mouseX,pointer.mouseY)
                             }
+                            function dismiss() {
+                                clearNode()
+                                info = {}
+                            }
+                            onVisibleChanged:if(!visible)dismiss()
                             MouseArea {
                                 id:pointer;anchors.fill:parent;acceptedButtons:Qt.NoButton;hoverEnabled:true
                                 onPositionChanged:diagram.inspectNode()
-                                onExited:diagram.info=[]
-                                cursorShape:diagram.info.length>1?Qt.WhatsThisCursor:Qt.ArrowCursor
+                                onExited:diagram.dismiss()
+                                cursorShape:diagram.info.title?Qt.WhatsThisCursor:Qt.ArrowCursor
                             }
                             Timer {running:tip.visible;interval:125;repeat:true;onTriggered:diagram.inspectNode()}
-                            Rectangle {
-                                id:tip;objectName:"nodeTip";visible:diagram.info.length>1
-                                color:"#091321";border.color:"#487285";radius:9
-                                width:Math.min(248,parent.width+18);height:details.implicitHeight+22
-                                anchors.horizontalCenter:parent.horizontalCenter
-                                y:pointer.mouseY<parent.height/2?parent.height-height:0
-                                ColumnLayout {
-                                    id:details;anchors.centerIn:parent;width:parent.width-22;spacing:5
-                                    Txt {text:diagram.info[0]||"";color:root.aqua;font.weight:Font.DemiBold;Layout.fillWidth:true;wrapMode:Text.Wrap;elide:Text.ElideNone}
-                                    Txt {text:diagram.info[1]||"";Layout.fillWidth:true;wrapMode:Text.Wrap;font.pixelSize:12;elide:Text.ElideNone}
-                                    Txt {text:diagram.info[2]||"";visible:!!text;font.family:"Consolas";font.pixelSize:12;color:root.peach}
-                                }
-                            }
                         }
                         RowLayout {
                             visible:!root.designing
+                            opacity:tip.visible && tip.height-tip.parent.height>42?0:1
                             Txt {text:"●  Positive";color:root.aqua; font.pixelSize:11}
                             Txt {text:"   ●  Negative";color:"#ff8878"; font.pixelSize:11}
                         }
-                        Txt {visible:!root.designing;text:"Hover inputs and outputs for details";color:root.faint;font.pixelSize:11;Layout.fillWidth:true}
+                        Txt {visible:!root.designing;opacity:tip.visible?0:1;text:"Hover any node to inspect it below";color:root.faint;font.pixelSize:11;Layout.fillWidth:true}
                     }
                     MouseArea {
                         anchors.left:parent.left; anchors.leftMargin:-9;width:13;height:parent.height
@@ -398,6 +392,77 @@ ApplicationWindow {
                         }
                         Txt {visible:root.height>780;Layout.fillWidth:true; text:root.feature?"Landing first, then highest score":"Most recent completed flight";color:root.faint;font.pixelSize:11}
                     }
+                    Rectangle {
+                        id:tip;objectName:"nodeTip"
+                        visible:diagram.visible && !!diagram.info.title
+                        readonly property var dataPoint:diagram.info
+                        readonly property bool mapped:!!dataPoint.positions
+                        anchors.bottom:parent.bottom; width:parent.width
+                        height:Math.max(parent.height,details.implicitHeight+24)
+                        color:"#0d1c2c";radius:12;border.color:"#39756f"
+                        ColumnLayout {
+                            id:details;anchors.centerIn:parent;width:parent.width-24;spacing:5
+                            RowLayout {
+                                Txt {text:tip.dataPoint.title||"";color:root.aqua;font.weight:Font.DemiBold;Layout.fillWidth:true;wrapMode:Text.Wrap;elide:Text.ElideNone}
+                                Txt {
+                                    visible:tip.mapped
+                                    font.family:"Consolas";color:root.faint
+                                    text:tip.mapped?tip.dataPoint.channels+" × "+tip.dataPoint.positions:""
+                                }
+                            }
+                            Txt {
+                                text:tip.dataPoint.description||"";visible:!!text
+                                Layout.fillWidth:true;wrapMode:Text.Wrap;font.pixelSize:12;elide:Text.ElideNone
+                            }
+                            Txt {
+                                text:tip.dataPoint.value||"";visible:!!text
+                                font.family:"Consolas";font.pixelSize:12;color:root.peach;Layout.fillWidth:true
+                                wrapMode:Text.Wrap;elide:Text.ElideNone
+                            }
+                            Txt {
+                                visible:tip.mapped;text:tip.dataPoint.selection||""
+                                color:root.peach;Layout.fillWidth:true;font.pixelSize:12
+                                wrapMode:Text.Wrap;elide:Text.ElideNone
+                            }
+                            Canvas {
+                                id:featureMap;visible:tip.mapped
+                                Layout.fillWidth:true;Layout.preferredHeight:48
+                                property int channel:tip.dataPoint.channel??-1
+                                property int position:tip.dataPoint.position??-1
+                                property int rows:tip.dataPoint.channels||0
+                                property int cols:tip.dataPoint.positions||0
+                                onChannelChanged:requestPaint()
+                                onPositionChanged:requestPaint()
+                                onRowsChanged:requestPaint()
+                                onColsChanged:requestPaint()
+                                onVisibleChanged:requestPaint()
+                                onPaint:{
+                                    let ctx=getContext("2d")
+                                    ctx.reset()
+                                    if(!cols||!rows)return
+                                    let n=Math.min(6,rows)
+                                    let first=Math.max(0,Math.min(channel-2,rows-n))
+                                    let dx=(width-28)/cols,dy=height/n
+                                    ctx.font=(n>4?"9":"10")+"px Consolas"
+                                    ctx.textBaseline="middle"
+                                    for(let r=0;r<n;++r) {
+                                        let active=r+first===channel
+                                        if(active||n<=5||((r===0||r===n-1)&&Math.abs(first+r-channel)>1)) {
+                                            ctx.fillStyle=active?"#ffb076":"#92a4bf"
+                                            ctx.fillText(String(first+r+1),1,(r+.5)*dy)
+                                        }
+                                        for(let c=0;c<cols;++c) {
+                                            ctx.fillStyle=active&&c===position?"#ffb076":active?"#399e97":c===position?"#405776":"#283e59"
+                                            ctx.fillRect(28+c*dx,r*dy+1,dx-3,dy-2)
+                                        }
+                                    }
+                                }
+                            }
+                            Txt {visible:tip.mapped;text:tip.dataPoint.operation||"";font.pixelSize:12;Layout.fillWidth:true;wrapMode:Text.Wrap;elide:Text.ElideNone}
+                            Txt {visible:tip.mapped;text:tip.dataPoint.source||"";font.pixelSize:12;color:root.faint;Layout.fillWidth:true;wrapMode:Text.Wrap;elide:Text.ElideNone}
+                            Txt {visible:tip.mapped;text:tip.dataPoint.sensors||"";font.pixelSize:12;color:root.faint;Layout.fillWidth:true;wrapMode:Text.Wrap;elide:Text.ElideNone}
+                        }
+                    }
                 }
             }
         }
@@ -405,7 +470,7 @@ ApplicationWindow {
             Layout.preferredHeight:19
             Txt { Layout.fillWidth:true; text:lab.message; color:root.faint;font.pixelSize:12 }
             Txt {text:root.editNote || (stats.dirty ? "Unsaved session" : "");color:root.peach;font.pixelSize:12}
-            Cap {text:"ORBIT    /    1.1";font.pixelSize:10}
+            Cap {text:"ORBIT    /    1.2";font.pixelSize:10}
         }
     }
 }

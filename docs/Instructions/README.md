@@ -109,6 +109,11 @@ These decisions resolve entry 011's open questions and refine the performance pr
 3. Identify input and output nodes on hover, including their values when available.
 4. Keep the responsive CPU trainer. As a secondary refinement, animate the planetary sky and let passing light affect the hull.
 
+## 015 · Implementation Part 2 — Inspect convolution layers
+
+1. In both Current and Best, [show the convolution layout](06-part-2-network-design.md#inspect-a-convolution) when the pointer moves over a hidden node.
+2. Place the pop-up at the bottom of the network panel so the selected node remains visible.
+
 ## How to record the next instruction
 
 Insert the next numbered entry above this section. Group related requests from the same message as numbered items. Link each entry to the stage it affects. Several instructions can contribute to one stage.

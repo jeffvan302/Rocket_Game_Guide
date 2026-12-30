@@ -1,6 +1,6 @@
 # Implementation Part 2 · Design a rocket controller
 
-This refinement continues [Stage 06](06-development.md). Start with a working copy of Orbit 1.1. The experiment asks whether a small network can use fewer weights and still learn to land in the same amount of training time.
+This refinement continues [Stage 06](06-development.md). Start with a working copy of Orbit 1.2. The experiment asks whether a small network can use fewer weights and still learn to land in the same amount of training time.
 
 ## 1. Read the brain before editing it
 
@@ -37,6 +37,15 @@ Choose **Try CNN**. Read each card as a transformation of the preceding row.
 The preset has **386 actor parameters**. The dense baseline has **818**. Replace Max with Avg to average neighboring values. Dashed links in the diagram show pooling groups. Convolution and pooling go before dense layers. Convolution uses stride one with no padding. Pooling moves by one full window. The editor accepts up to eight hidden layers and 512 values per layer.
 
 The rocket supplies one ordered list of sensors at each decision. A filter can mix neighboring measurements such as fuel and time even when that pairing has little physical meaning. This experiment uses neither camera images nor a history of observations. Look for evidence before adopting convolution as a default.
+
+### Inspect a convolution
+
+1. Build **Try CNN**, select **Current**, and hover over a node in the column of 44. The grid at the bottom unfolds this column into four filter rows and eleven positions. The orange cell is the selected node. The teal row shows where the same filter is reused. For more than six rows, the grid follows the selected row and shows nearby rows with their original numbers.
+2. Find filter 2, position 6. The orange lines connect it to sensors 6–8, which measure fuel, elapsed steps and vertical velocity. Move down one node. The same kernel now reads sensors 7–9. The colors indicate layout and selection, not the strength of a response.
+3. Move to a pooling node. The card shows which positions in one channel it combines and the original sensors that can affect the result. A second convolution reads across all preceding channels. Its sensor range includes every earlier window that feeds it.
+4. After training a generation, repeat in **Best**. Current and Best share the layout. Learned weights can differ. Move off the nodes to bring back history and replay controls.
+
+![Filter 2 at position 6 in a five-filter variant with Tanh](../convolution-inspector.png)
 
 ## 4. Compare landing success on the clock
 

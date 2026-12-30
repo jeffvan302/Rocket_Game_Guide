@@ -378,7 +378,15 @@ static QPointF nodeCenter(double W, double H, int columns, int l, int count, int
     return {14 + (W - 28) * l / (columns - 1), H * .5 + (n - (count - 1) * .5) * spacing};
 }
 
-QString Scope::nodeInfo(double x, double y) const {
+void Scope::selectNode(int column, int node) {
+    if (hoverColumn != column || hoverNode != node) {
+        hoverColumn = column;
+        hoverNode = node;
+        update();
+    }
+}
+
+QJsonObject Scope::nodeInfo(double x, double y) {
     // Keep this order aligned with Flight::observe and Flight::step.
     static const QStringList inputs{
         "Altitude|Height above ground divided by world height.",
@@ -397,28 +405,103 @@ QString Scope::nodeInfo(double x, double y) const {
     static const QStringList outputs{
         "Thrust|−1 requests no thrust, 0 half and +1 full. Available fuel limits power.",
         "Steering|−1 turns left, +1 turns right. Zero adds no turn."};
-    bool input = x < width() / 2;
-    int count = input ? 13 : 2;
-    int column = input ? 0 : 1;
-    if (std::abs(x - (input ? 14 : width() - 14)) > 12)
+    const auto &layers = desk->session.model.actor;
+    int last = int(layers.size());
+    if (width() < 40 || height() < 40 || !last) {
+        clearNode();
         return {};
+    }
+    // Invert the same column and channel-major ordering used by network().
+    int column = std::clamp(qRound((x - 14) * last / (width() - 28)), 0, last);
+    int count = column ? layers[column - 1].outputs : 13;
+    auto center = [&](int i) { return nodeCenter(width(), height(), last + 1, column, count, i); };
     double closest = 11;
     int hit = -1;
-    for (int i = 0; i < count; ++i) {
-        double distance = std::abs(y - nodeCenter(width(), height(), 2, column, count, i).y());
-        if (distance < closest) {
-            hit = i;
-            closest = distance;
+    if (std::abs(x - center(0).x()) <= 11) {
+        for (int i = 0; i < count; ++i) {
+            double distance = std::abs(y - center(i).y());
+            if (distance < closest) {
+                hit = i;
+                closest = distance;
+            }
         }
     }
-    if (hit < 0)
+    if (hit < 0) {
+        clearNode();
         return {};
-    QString details = (input ? inputs : outputs).at(hit);
-    QString value;
-    if (!desk->running && !desk->inspect && desk->sampled)
-        value = (input ? "Normalized input   " : "Actor command   ") +
-                QString::number(input ? desk->lastInput[hit] : desk->lastAction[hit], 'f', 3);
-    return QString("%1 %2   ·   ").arg(input ? "Input" : "Output").arg(hit + 1) + details + "|" + value;
+    }
+    selectNode(column, hit);
+    if (!column || column == last) {
+        bool input = !column;
+        QString details = (input ? inputs : outputs).at(hit);
+        QString value;
+        if (!desk->running && !desk->inspect && desk->sampled)
+            value = (input ? "Normalized input   " : "Actor command   ") +
+                    QString::number(input ? desk->lastInput[hit] : desk->lastAction[hit], 'f', 3);
+        return {{"title", QString("%1 %2   ·   ").arg(input ? "Input" : "Output").arg(hit + 1) +
+                              details.section('|', 0, 0)},
+                {"description", details.section('|', 1)},
+                {"value", value}};
+    }
+
+    const auto &l = layers[column - 1];
+    static const QStringList names{"ReLU", "Tanh", "ELU", "Leaky ReLU", "SELU", "Identity"};
+    auto activation = names.value(functions.indexOf(l.activation));
+    if (l.kind == "dense") {
+        return {
+            {"title", QString("Dense   ·   Layer %1").arg(column)},
+            {"description",
+             QString(
+                 "Node %1 of %2 receives all %3 values from the preceding layer, each with its own weight.")
+                 .arg(hit + 1)
+                 .arg(l.outputs)
+                 .arg(l.inputs)},
+            {"value", QString("%1   ·   %2 weights + bias").arg(activation).arg(l.inputs)}};
+    }
+
+    int channel = hit / l.positions(), position = hit % l.positions();
+    int stride = l.pool() ? l.kernel : 1;
+    int start = position * stride;
+    // Walk the receptive field back through valid convolutions and non-overlapping pools.
+    int lo = position, hi = position;
+    for (int i = column - 1; i >= 0; --i) {
+        const auto &prior = layers[i];
+        int step = prior.pool() ? prior.kernel : 1;
+        lo *= step;
+        hi = hi * step + prior.kernel - 1;
+    }
+    QStringList sensors;
+    for (int i = lo; i <= hi; ++i)
+        sensors << inputs[i].section('|', 0, 0);
+    auto range = [](int first, int end) {
+        return first == end ? QString::number(first + 1) : QString("%1–%2").arg(first + 1).arg(end + 1);
+    };
+    QString type = l.pool() ? (l.kind == "max" ? "Max pool" : "Avg pool") : "Conv 1D";
+    QString source = l.pool()        ? QString("Channel %1").arg(channel + 1)
+                     : l.span() == 1 ? QString("1 channel")
+                                     : QString("All %1 channels").arg(l.span());
+    return {
+        {"title", QString("%1   ·   Layer %2").arg(type).arg(column)},
+        {"channels", l.channels},
+        {"positions", l.positions()},
+        {"channel", channel},
+        {"position", position},
+        {"selection", QString("%1 %2 of %3    ·    Position %4 of %5")
+                          .arg(l.pool() ? "Channel" : "Filter")
+                          .arg(channel + 1)
+                          .arg(l.channels)
+                          .arg(position + 1)
+                          .arg(l.positions())},
+        {"operation", QString("%1 %2   ·   Stride %3   ·   %4")
+                          .arg(l.pool() ? "Window" : "Kernel")
+                          .arg(l.kernel)
+                          .arg(stride)
+                          .arg(l.pool() ? (l.kind == "max" ? "Maximum" : "Mean") : activation)},
+        {"source", QString("%1   ·   Positions %2").arg(source).arg(range(start, start + l.kernel - 1))},
+        {"sensors", QString("Sensors %1%2")
+                        .arg(range(lo, hi))
+                        .arg(sensors.size() <= 3 ? "   ·   " + sensors.join(", ")
+                                                 : "   ·   " + sensors.first() + " to " + sensors.last())}};
 }
 
 void Scope::network(QPainter &p, double W, double H) {
@@ -455,6 +538,21 @@ void Scope::network(QPainter &p, double W, double H) {
                 p.drawLine(node(l, source + t), node(l + 1, (j / spec.fan()) * spec.positions() + t));
         }
     }
+    // Highlight only the incoming window, including every contributing channel.
+    bool selected = hoverColumn >= 0 && hoverColumn < sizes.size() && hoverNode >= 0 &&
+                    hoverNode < sizes.at(hoverColumn).toInt();
+    if (selected && hoverColumn > 0 && hoverColumn < sizes.size() - 1) {
+        auto &l = desk->session.model.actor[hoverColumn - 1];
+        int channel = hoverNode / l.positions();
+        int start = (hoverNode % l.positions()) * (l.pool() ? l.kernel : 1);
+        p.setPen(QPen(C(255, 187, 105, l.fan() > 48 ? 75 : 215), 1.25));
+        for (int i = 0; i < l.span(); ++i) {
+            if (l.pool() && i != channel)
+                continue;
+            for (int k = 0; k < l.kernel; ++k)
+                p.drawLine(node(hoverColumn - 1, i * l.length + start + k), node(hoverColumn, hoverNode));
+        }
+    }
     for (int l = 0; l < sizes.size(); l++) {
         int n = sizes.at(l).toInt();
         label(p, node(l, 0).x() - 6, 13, QString::number(n), muted);
@@ -464,5 +562,12 @@ void Scope::network(QPainter &p, double W, double H) {
             p.setBrush(l == sizes.size() - 1 ? mint : C("#183145"));
             p.drawEllipse(node(l, j), r, r);
         }
+    }
+    if (selected) {
+        p.setPen(QPen(orange, 1.5));
+        p.setBrush(C("#30263a"));
+        p.drawEllipse(node(hoverColumn, hoverNode), 5.5, 5.5);
+        p.setBrush(orange);
+        p.drawEllipse(node(hoverColumn, hoverNode), 1.8, 1.8);
     }
 }

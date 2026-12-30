@@ -5,6 +5,8 @@ class Scope : public QQuickPaintedItem {
     Q_OBJECT
     Q_PROPERTY(int panel MEMBER panel NOTIFY panelChanged)
     int panel = 0;
+    int hoverColumn = -1, hoverNode = -1;
+    void selectNode(int column, int node);
     QImage sky;
     using P = QPointF;
     using C = QColor;
@@ -22,7 +24,8 @@ class Scope : public QQuickPaintedItem {
     void network(QPainter &, double, double);
 
   public:
-    Q_INVOKABLE QString nodeInfo(double x, double y) const;
+    Q_INVOKABLE QJsonObject nodeInfo(double x, double y);
+    Q_INVOKABLE void clearNode() { selectNode(-1, -1); }
     Scope() {
         connect(desk, &Desk::frame, this, [this] {
             if (panel == 0)
