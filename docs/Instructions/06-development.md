@@ -23,3 +23,15 @@ Check the four terminal outcomes and invalid configuration checks in `tests/flig
 Run `build\Orbit.exe smoke-test` for a short update. In `src/trainer.h` follow a flight from 13 observations to throttle and turn, reward, then the advantage used to update the model. The actor samples controls, the critic estimates future reward. A positive advantage favors the sampled action. PPO limits how far action probabilities can move in one update.
 
 The best controller is frozen before the update. New observation statistics apply to the next generation. Compare that snapshot with the current model after training. A run with no landings is an honest result. Run more generations before judging a model.
+
+## D · Verify a checkpoint
+
+Run these from the build shell, or use the packaged Orbit executable.
+
+```powershell
+build\Orbit.exe headless-train --generations 1 --games 4 --save build\first.orbit
+build\Orbit.exe headless-train --load build\first.orbit --generations 1 --games 2
+ctest --test-dir build --output-on-failure
+```
+
+Expect generation 1 then 2. The second invocation leaves the source file alone unless you request another save. A checkpoint includes both models, Adam moments, counters, normalization, settings and metrics. The generation index and seed reconstruct the next random stream. In `tests/trainer.h`, compare six uninterrupted generations to two runs of three. A corrupt optimizer or incompatible model must fail explicitly.
