@@ -131,6 +131,12 @@ These decisions resolve entry 011's open questions and refine the performance pr
 1. Introduce the project in the [repository README](../../README.md) as a programming guide that uses machine learning. List the instructional documents first.
 2. Follow the learning links with a separate [application guide](../../README.md#use-orbit) for readers who want to run Orbit.
 
+## 019 · Iteration 2 — Speed up demonstrations and assess a frozen controller
+
+1. Add [second-iteration requirements](03-requirements.md#iteration-2-testing-options) alongside the original requirements.
+2. Consider 100–300% replay and a continuous Test action using Current or Best. Show multiple flights, landing rate, peak score and mean score without learning.
+3. Include testing across gravity levels. [Plan the changes and review the risks](iteration-2-testing.md) before writing code.
+
 ## How to record the next instruction
 
 Insert the next numbered entry above this section. Group related requests from the same message as numbered items. Link each entry to the stage it affects. Several instructions can contribute to one stage.
