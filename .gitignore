@@ -3,6 +3,9 @@
 /out/
 *.orbit
 !/examples/Gravity-CNN.orbit
+!/examples/Gravity-Switch-37.orbit
+!/examples/Gravity-Switch-17.orbit
+!/examples/Gravity-Range-7.orbit
 aqtinstall.log
 __pycache__/
 *.user

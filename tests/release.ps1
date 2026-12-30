@@ -23,6 +23,19 @@ try {
         }
     }
     Invoke-OrbitCheck smoke-test
+    $package = Split-Path -Parent $exe
+    if (!(Test-Path -LiteralPath "$package\docs\Orbit\what-do-neural-networks-learn.md")) {
+        throw "Missing Orbit case study"
+    }
+    foreach ($sample in "Gravity-Switch-37","Gravity-Switch-17","Gravity-Range-7") {
+        $file = "$package\examples\$sample.orbit"
+        $levels = if ($sample -eq "Gravity-Range-7") { "3,5,6,6.5,8,9,10,11" } else { "3,6.5,12" }
+        $scores = Invoke-OrbitCheck gravity-check --load $file --pool $levels | ConvertFrom-Json
+        if ($scores.Count -ne $levels.Split(',').Length -or $scores[0].flights -ne 64) {
+            throw "Incomplete case study results for $sample"
+        }
+        Write-Output "$sample landings out of 64 per gravity = $($scores.current -join ', ')"
+    }
     Invoke-OrbitCheck headless-train --generations 1 --games 4 --multi false --seconds 0 --interval 0 --save first.orbit
     Invoke-OrbitCheck headless-train --load first.orbit --games 2 --generations 1 --save second.orbit
     $session=Get-Content -Raw second.orbit | ConvertFrom-Json

@@ -41,6 +41,10 @@ Extract the entire folder and double-click **Orbit.exe**. Keep the DLLs and subf
 
 Test results stay in memory until another run, a settings or session change, or exit. Saving a session preserves training only. To compare both controllers on exactly the same starts, use **Train → Physics → Test gravity levels**.
 
+### Orbit case studies
+
+**[Case study 1 · What do neural networks actually learn?](docs/Orbit/what-do-neural-networks-learn.md)** If a rocket lands at gravity 3 and 12, will it land at 6.5? Predict the result, load the three sample sessions in `examples`, then try training your own controller. Compare what it remembers with how well it handles unfamiliar conditions.
+
 ### Try the trained Gravity CNN
 
 1. Under **Training**, click **Load trained Gravity CNN**. Save any previous work first. Orbit opens the embedded example and runs 64 matching flights at each test gravity. Check the **Current** and **Best** scores in **Physics**.

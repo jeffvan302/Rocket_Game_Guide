@@ -33,6 +33,10 @@ if ($Package) {
     foreach ($doc in 'LICENSE','NOTICE') { if(Test-Path "$Torch\$doc"){Copy-Item "$Torch\$doc" "$out\notices\PyTorch-$doc.txt"} }
  }
  Copy-Item README.md "$out\START-HERE.md"
+ $notes=New-Item -ItemType Directory -Force "$out\docs\Orbit"
+ Copy-Item -LiteralPath "docs\Orbit\what-do-neural-networks-learn.md" -Destination $notes
+ $samples=New-Item -ItemType Directory -Force "$out\examples"
+ Copy-Item -LiteralPath "examples\Gravity-Switch-37.orbit","examples\Gravity-Switch-17.orbit","examples\Gravity-Range-7.orbit" -Destination $samples
  Set-Content -Encoding ascii "$out\qt.conf" -Value '[Paths]','Prefix=.', 'Plugins=.', 'QmlImports=qml'
 
 }

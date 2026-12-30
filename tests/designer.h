@@ -1,6 +1,11 @@
 #pragma once
 // Exercise the actual Qt Quick controls in the offline distribution.
 inline int designerTest(QGuiApplication &app, QQuickWindow *window) {
+    // Check the executable resource used by Explorer and the Qt window separately.
+    require(FindResourceW(nullptr, MAKEINTRESOURCEW(1), MAKEINTRESOURCEW(14)) != nullptr,
+            "Missing Windows icon group");
+    for (int size : {16, 32, 48, 256})
+        require(!window->icon().pixmap(size, size).isNull(), "Missing Orbit window icon");
     auto capture = [&](const QString &path) {
         require(window->grabWindow().save(path), "Cannot save " + path);
     };

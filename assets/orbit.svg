@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>Orbit</title>
+  <defs>
+    <linearGradient id="space" x2=".55" y2="1">
+      <stop stop-color="#243c62"/>
+      <stop offset=".55" stop-color="#101c39"/>
+      <stop offset="1" stop-color="#090f21"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".4" y2="1">
+      <stop stop-color="#537095"/>
+      <stop offset="1" stop-color="#151f40"/>
+    </linearGradient>
+    <radialGradient id="planet" cx=".30" cy=".16" r=".88">
+      <stop stop-color="#b3fff0"/>
+      <stop offset=".34" stop-color="#58ebcf"/>
+      <stop offset=".62" stop-color="#20bec3"/>
+      <stop offset=".84" stop-color="#257ec2"/>
+      <stop offset="1" stop-color="#625ad8"/>
+    </radialGradient>
+    <linearGradient id="orbit" x2=".9" y2=".4">
+      <stop stop-color="#6a9af4"/>
+      <stop offset=".3" stop-color="#c9ffff"/>
+      <stop offset=".72" stop-color="#fff"/>
+      <stop offset="1" stop-color="#8feedf"/>
+    </linearGradient>
+    <clipPath id="disc"><circle r="73"/></clipPath>
+  </defs>
+  <rect x="4" y="4" width="248" height="248" rx="57" fill="url(#space)" stroke="url(#rim)" stroke-width="4"/>
+  <path fill="#ffd599" d="M56 31Q59 51 78 53Q59 56 56 75Q53 56 34 53Q53 50 56 31Z"/>
+  <path fill="#affbee" d="M205 171Q207 184 220 186Q207 188 205 201Q203 188 190 186Q203 184 205 171Z"/>
+  <g transform="translate(128 128) rotate(-33)">
+    <ellipse rx="114" ry="34" fill="none" stroke="#8ed9fe" stroke-width="13"/>
+    <circle r="73" fill="url(#planet)"/>
+    <g clip-path="url(#disc)">
+      <path d="M-71 24Q55 79 69 -36L85 12V78H-79Z" fill="#4241af" opacity=".42"/>
+      <path d="M-114 9C-114 54.3 114 54.3 114 9" fill="none" stroke="#122764" stroke-width="14" opacity=".55"/>
+    </g>
+    <path d="M-114 0C-114 45.3 114 45.3 114 0" fill="none" stroke="url(#orbit)" stroke-linecap="round" stroke-width="14"/>
+  </g>
+</svg>

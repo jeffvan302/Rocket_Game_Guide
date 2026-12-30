@@ -28,6 +28,7 @@ static int integerOption(const QStringList &args, const QString &flag, int fallb
 int gui(int argc, char **argv) {
     QQuickStyle::setStyle("Basic");
     QGuiApplication app(argc, argv);
+    QGuiApplication::setWindowIcon(QIcon(":/assets/orbit.ico"));
     QCoreApplication::setOrganizationName("RocketGameGuide");
     auto args = app.arguments();
     Desk control;
