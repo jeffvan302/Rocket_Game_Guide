@@ -1,6 +1,6 @@
 # Orbit iteration 2 · Faster demonstrations and model testing
 
-**Instructions 019 and 020 · Stages 03–05 only.** These [additional requirements](03-requirements.md#iteration-2-testing-options) leave the original training workflow intact. This document records decisions and proposed checks. No application changes or benchmarks have been made for this iteration.
+**Instructions 019–021 · Stages 03–05 only.** These [additional requirements](03-requirements.md#iteration-2-testing-options) leave the original training workflow intact. The [readiness review](#implementation-readiness) separates recommended defaults from measurements. No application changes or benchmarks have been made for this iteration.
 
 A presenter may want to watch one descent quickly or find out how often a controller lands. These need different clocks. At 300% a 30-second recording still takes 10 seconds. A test can finish many flights while one example plays.
 
@@ -19,7 +19,7 @@ A presenter may want to watch one descent quickly or find out how often a contro
 2. **Choose Test.** A Train/Test selector could reuse the main button space. Default to Train. In Test mode show **Start test**, then **Stop test**. Show the gravity list before starting. Reuse the Physics test field and its validation. Preserve an edited test list and keep it independent of the training pool.
 3. **Watch and measure.** Freeze the chosen controller. Run new flights continuously until stopped. Use History, Replay, Both or Off for the view. Label test replays with the flight ID and gravity. A replay or highlight never counts as an additional flight.
 4. **Read the results.** Keep the training curve visible on the left. On the right, show the test curve, completed counts and results by gravity. Keep the scores separate even when a test outperforms the saved winner.
-5. **Stop and compare.** Stop accepting new work, discard unfinished flights and keep the final summary visible. Identify the controller and levels that produced it. Switching model or levels requires stopping first. Only an explicit start resets the counters. Returning to Train restores the appropriate training button and never starts training automatically.
+5. **Stop and compare.** Stop accepting new work, discard unfinished flights and keep the final summary visible. Identify the controller and levels that produced it. Switching model or levels requires stopping first. Returning to Train restores the appropriate training button and never starts training automatically.
 
 ## How to compare gravity levels
 
@@ -107,6 +107,18 @@ Each phase has an exit check. Playback and panel resizing can be assessed indepe
 - **Equal counts can hide uneven difficulty.** Inspect the start distributions at each level. A high overall landing rate can conceal a weak gravity level. Always keep per-level results available.
 - **The panel and the charts compete for width.** Test the split at the actual display scale. A wider network should preserve access to layer controls, hover details and both chart legends.
 
+## Implementation readiness
+
+**Ready to begin Phase A.** No additional product decision blocks the first implementation. The following are recommended defaults for review, with checks to run during development.
+
+| Remaining gap | Recommended behavior | How to verify it |
+| --- | --- | --- |
+| Two tests could compete for the same controls. | [Loading the example](../../ui/Main.qml) automatically starts the fixed gravity check. Show its status and let it finish before enabling continuous Test. Allow only one of training, fixed comparison or continuous Test to run at a time. | Load the example and immediately request Test. Verify only one worker runs. Stop and restart quickly. Earlier results must never appear in the new run. |
+| The graph could look frozen at startup. | At the proposed three flights per second, eight flights at each of twelve levels take 32 seconds. Show live counts and **Batch 1 · 1/96** from the first result. Keep permanent chart points for complete, balanced batches. | Stop at 95 flights. Expect 95 counted, one partial batch and no completed point. In a fresh run, verify the first point represents eight completions at every level. |
+| The screen could attribute results to the wrong model. | Keep the stopped summary labeled with its original controller, gravity list and test seed. Keep it in memory only. Clear it when starting a new test, resuming training or replacing the session. Suppress live node values from unrelated flights during test replay. | Stop a Best run, then select Current. Verify the summary still identifies Best and the plot never joins two controllers. Resume training and confirm the saved session contains no test samples. |
+
+**First implementation check.** From the same saved session, run one branch through Test and Stop and another directly into training. Compare the next seeded generation, including weights, optimizer state, input statistics, history and winner. Resolve any difference before building the split charts. This catches accidental learning even when the test display looks correct.
+
 ## Acceptance checks
 
 | Risk | Evidence needed before release |
@@ -129,4 +141,4 @@ Each phase has an exit check. Playback and panel resizing can be assessed indepe
 | Where should speed apply? | Recorded replay and live Watch model, including the Current and Best views. Keep training, testing and scenery clocks independent. |
 | How fast is useful? | Trial target of at least three completed flights per second overall over 60 seconds with Both and 15 recent paths. Repeat at one and three gravity levels, 100% and 300%, and with the display off. Record the CPU, model and actual rates. This proposed threshold awaits review and measurement. |
 
-**Checkpoint.** Review scope, controls and the target before Stage 06. No application changes or benchmarks are part of this request.
+**Checkpoint.** Start with the controller isolation check. Use the working build to measure coverage, chart update delay, throughput and readable panel widths before settling on final values.

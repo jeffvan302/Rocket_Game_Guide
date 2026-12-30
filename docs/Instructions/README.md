@@ -146,6 +146,11 @@ These decisions resolve entry 011's open questions and refine the performance pr
 
 These decisions refine [request 019](03-requirements.md#iteration-2-testing-options). See the [layout and acceptance checks](iteration-2-testing.md#wide-screen-layout). Work remains in Stages 03–05.
 
+## 021 · Iteration 2 — Check readiness for implementation
+
+1. Review the plan against Orbit’s existing controls and identify any remaining gaps before coding.
+2. Separate [recommended starting choices](iteration-2-testing.md#implementation-readiness) from questions that require a working build to answer.
+
 ## How to record the next instruction
 
 Insert the next numbered entry above this section. Group related requests from the same message as numbered items. Link each entry to the stage it affects. Several instructions can contribute to one stage.
