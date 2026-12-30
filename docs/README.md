@@ -24,6 +24,8 @@ Start with [Stage 01](Instructions/01-connect-to-github.md) to try this workflow
 | [06 · Build and run Orbit](Instructions/06-development.md) | Train, inspect, save and resume a controller. | Complete a new run and add another generation from disk. |
 | [07 · Code review](Instructions/07-code-review.md) | Review the results, limitations, and experiments. | Compare the measured evidence against the goals. |
 
+**Stage 07 follow-up.** [Try the trained Gravity CNN and test different gravity levels](Instructions/07-gravity-review.md).
+
 **Implementation Part 2.** Explore the [network designer, activation functions and convolution experiment](Instructions/06-part-2-network-design.md).
 
 **First Windows build tested.** Start with the [quick start](../README.md). The [verification report](Instructions/07-results.md) records what passed and what remains unverified.

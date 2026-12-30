@@ -127,6 +127,21 @@ struct Settings {
 #undef FIELD
         return o;
     }
+    // Whitespace and decimal spelling do not change the training task.
+    // Preserve order and duplicates because these affect seeded sampling.
+    static QString taskKey(Object task) {
+        if (task["multi"].toBool()) {
+            QStringList levels;
+            for (const auto &token : task["pool"].toString().split(',')) {
+                bool valid;
+                double g = token.toDouble(&valid);
+                require(valid && g >= .01 && g <= 200, "Invalid gravity list");
+                levels << QString::number(g, 'g', QLocale::FloatingPointShortest);
+            }
+            task["pool"] = levels.join(", ");
+        }
+        return QString::fromUtf8(QJsonDocument(task).toJson(QJsonDocument::Compact));
+    }
     QString group() const {
         Object o = json();
         for (QJsonValue v : schema())
@@ -136,7 +151,7 @@ struct Settings {
             o.remove("pool");
         else
             o.remove("gravity");
-        return QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact));
+        return taskKey(o);
     }
     explicit Settings(Object o = {}) {
 #define FIELD(type, name, d, lo, hi, group, label)                                                           \

@@ -128,9 +128,10 @@ ColumnLayout {
         background:Rectangle {radius:5;color:"#0c1727";border.color:number.activeFocus?design.mint:"#30425c"}
     }
     RowLayout {
-        Note {text:"13 inputs   →   2 actions";color:design.mint;font.weight:Font.DemiBold}
+        Note {text:"Presets";color:design.mint;font.weight:Font.DemiBold}
         Chip {text:"Dense";hint:"Try the original dense design";onClicked:design.populate("8:relu,40:relu,8:relu","tanh")}
         Chip {objectName:"cnn";text:"Try CNN";hint:"Try convolution and max pooling";onClicked:design.populate("conv:4:3:relu,max:2,16:tanh","tanh")}
+        Chip {objectName:"gravityPreset";text:"Gravity CNN";hint:"Copy the example layout with fresh weights. Train on one gravity first.";onClicked:design.populate(lab.gravityLayout,"tanh")}
     }
     ScrollView {
         id:scroller
@@ -207,6 +208,11 @@ ColumnLayout {
                 visible:design.output==="relu"
                 color:"#ffb076"
                 text:"ReLU cannot command a left turn or less than half thrust during evaluation. Try Tanh for both directions."
+            }
+            Note {
+                visible:design.patch.architecture===lab.gravityLayout
+                text:"Training recipe • Seed 7, 24 flights. Start with 80 generations at 9.5, then resume for 70 with the 6.8, 8, 9.5 pool."
+                color:design.mint
             }
             Note {text:"The critic uses the same hidden layout with its own weights and one linear output.";font.pixelSize:11}
         }

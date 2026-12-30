@@ -44,6 +44,14 @@ ApplicationWindow {
     function edit(k,v) { draft[k]=v; editNote="Unapplied edits" }
     function pct(x) { return typeof x === "number" ? (100*x).toFixed(1)+"%" : "—" }
     Component.onCompleted: {reload(); select(); designer.restore()}
+    function openExample() {
+        lab.loadExample()
+        designing=false
+        tab=1
+        testLevels.text="6.8, 7.4, 8, 8.75, 9.5"
+        results.visible=true
+        lab.checkGravity(testLevels.text)
+    }
     function useDesign() {
         if (lab.apply(Object.assign({},draft,designer.patch),true)) designing=false
     }
@@ -125,12 +133,14 @@ ApplicationWindow {
     Dialog {
         id: discard
         property bool whenClosing: false
+        property bool example:false
         title: whenClosing ? "Exit without saving?" : "Load another session?"
         anchors.centerIn: parent; modal: true
         standardButtons: Dialog.Ok | Dialog.Cancel
         Label {text: "Unsaved training and edits will be lost. Cancel to save first."}
         onAccepted: {
             if(whenClosing){root.closingConfirmed=true;root.close()}
+            else if(example) root.openExample()
             else openFile.open()
         }
     }
@@ -169,7 +179,7 @@ ApplicationWindow {
             Key {checked:Qt.application.arguments.indexOf("--mesh")>=0;text:checked?"3D hull":"2D hull";checkable:true;selected:checked;onToggled:lab.render3D(checked)}
             Key {text:"New";enabled:!root.busy&&!designer.modified;onClicked:{reset.fromDesign=false;reset.open()}}
             Key {text:"Load";enabled:!root.busy;onClicked:{
-                if(stats.dirty||root.editNote.length>0||designer.modified){discard.whenClosing=false;discard.open()}
+                if(stats.dirty||root.editNote.length>0||designer.modified){discard.whenClosing=false;discard.example=false;discard.open()}
                 else openFile.open()
             }}
             Key {text:stats.saving?"Saving…":root.busy?"Pause + save":"Save session";enabled:!stats.saving && !root.editNote;onClicked:saveFile.open()}
@@ -225,6 +235,17 @@ ApplicationWindow {
                                 color:root.faint;wrapMode:Text.WrapAnywhere;elide:Text.ElideNone
                                 text:(root.draft.architecture||"Direct")+"  →  2:"+(root.draft.output||"tanh")
                             }
+                            Key {
+                                visible:root.tab===0
+                                objectName:"exampleButton"
+                                text:"Load trained Gravity CNN"
+                                Layout.fillWidth:true;small:true
+                                onClicked:{
+                                    if(stats.dirty||root.editNote.length>0||designer.modified){
+                                        discard.whenClosing=false;discard.example=true;discard.open()
+                                    } else root.openExample()
+                                }
+                            }
                             RowLayout {
                                 visible:root.tab===1
                                 Txt {text:"Gravity pool";Layout.fillWidth:true}
@@ -233,6 +254,47 @@ ApplicationWindow {
                                 }
                             }
                             Entry {visible:root.tab===1&&pool.selected; Layout.fillWidth:true;text:root.draft.pool||"";onTextEdited:root.edit("pool",text)}
+                            ColumnLayout {
+                                visible:root.tab===1
+                                Layout.fillWidth:true;spacing:6
+                                Divider {}
+                                Cap {text:"GRAVITY TEST    /    64 FLIGHTS";font.pixelSize:10}
+                                Txt {text:"Test the active model without training.";color:root.faint;font.pixelSize:11;Layout.fillWidth:true;wrapMode:Text.Wrap;elide:Text.ElideNone}
+                                Entry {
+                                    id:testLevels
+                                    Layout.fillWidth:true;enabled:!stats.testing
+                                    text:"6.8, 7.4, 8, 8.75, 9.5"
+                                    horizontalAlignment:TextInput.AlignLeft
+                                    Accessible.name:"Gravity test levels"
+                                    onTextEdited:results.visible=false
+                                }
+                                Key {
+                                    objectName:"testGravity"
+                                    Layout.fillWidth:true;small:true
+                                    text:stats.testing?"Testing…":"Test gravity levels"
+                                    enabled:!stats.testing && !!testLevels.text.trim()
+                                    onClicked:{results.visible=true;lab.checkGravity(testLevels.text)}
+                                }
+                                ColumnLayout {
+                                    id:results;Layout.fillWidth:true;spacing:4
+                                    RowLayout {
+                                        visible:stats.scores.length>0
+                                        Repeater {model:["Gravity","Current","Best"]
+                                            Txt {required property string modelData;Layout.fillWidth:true;Layout.preferredWidth:1;color:root.faint;font.pixelSize:11;text:modelData}
+                                        }
+                                    }
+                                    Repeater {
+                                        model:stats.scores
+                                        RowLayout {
+                                            required property var modelData
+                                            Layout.fillWidth:true
+                                            Txt {Layout.fillWidth:true;Layout.preferredWidth:1;text:String(parent.modelData.gravity);font.family:"Consolas"}
+                                            Txt {Layout.fillWidth:true;Layout.preferredWidth:1;text:parent.modelData.current+"/64";color:root.aqua;font.family:"Consolas"}
+                                            Txt {Layout.fillWidth:true;Layout.preferredWidth:1;text:parent.modelData.best===undefined?"—":parent.modelData.best+"/64";color:root.peach;font.family:"Consolas"}
+                                        }
+                                    }
+                                }
+                            }
                             Divider {visible:root.tab!==2}
                             Repeater {
                                 model:lab.fields
@@ -470,7 +532,7 @@ ApplicationWindow {
             Layout.preferredHeight:19
             Txt { Layout.fillWidth:true; text:lab.message; color:root.faint;font.pixelSize:12 }
             Txt {text:root.editNote || (stats.dirty ? "Unsaved session" : "");color:root.peach;font.pixelSize:12}
-            Cap {text:"ORBIT    /    1.2";font.pixelSize:10}
+            Cap {text:"ORBIT    /    1.3";font.pixelSize:10}
         }
     }
 }

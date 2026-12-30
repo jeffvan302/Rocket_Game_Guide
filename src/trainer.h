@@ -185,31 +185,79 @@ struct Trainer {
         return true;
     }
 };
-inline int evaluate(const Session &s, QString path, bool best = false) {
+// A test set fixes all initial conditions except gravity. No sampling noise or training updates.
+inline QVector<Flight> testStarts(const Settings &c, const QString &path) {
+    Random rng(99);
+    QVector<Flight> starts;
+    if (path.isEmpty()) {
+        for (int i = 0; i < 64; ++i)
+            starts.emplaceBack(c, rng);
+        return starts;
+    }
     QFile f(path);
     require(f.open(QFile::ReadOnly), "Cannot read flight starts");
-    Random rng(99);
-    int n = 0, wins = 0;
-    Model model = s.model;
-    Statistics norm = s.stats;
-    if (best && s.best()) {
-        model.weights = s.best()->weights;
-        norm = s.best()->stats;
-    }
     while (!f.atEnd()) {
-        auto z = f.readLine().trimmed().split(',');
-        require(z.size() == 5, "Expected five start fields");
-        Flight t(s.c, rng);
-        t.x = z[0].toDouble();
-        t.y = z[1].toDouble();
-        t.u = z[2].toDouble();
-        t.v = z[3].toDouble();
-        t.a = z[4].toDouble();
-        while (!t.result)
-            t.step(s.c, model.predict(norm.normalize(t.observe(s.c))));
-        wins += t.result == 1;
-        n++;
+        auto z = f.readLine(1024).trimmed().split(',');
+        require(z.size() == 5 && starts.size() < 100000,
+                "Expected five start fields and at most 100000 rows");
+        Flight t(c, rng);
+        auto read = [&](int i) {
+            bool ok;
+            double x = z.at(i).toDouble(&ok);
+            require(ok && std::isfinite(x) && std::abs(x) < 1e8, "Invalid flight start value");
+            return x;
+        };
+        t.x = read(0);
+        t.y = read(1);
+        t.u = read(2);
+        t.v = read(3);
+        t.a = read(4);
+        starts.append(t);
     }
-    require(n > 0, "Empty test set");
+    require(!starts.isEmpty(), "Empty test set");
+    return starts;
+}
+
+inline int landings(const Settings &c, const Model &model, const Statistics &norm,
+                    const QVector<Flight> &starts, double gravity = 0) {
+    int wins = 0;
+    for (Flight t : starts) {
+        if (gravity > 0)
+            t.g = gravity;
+        while (!t.result)
+            t.step(c, model.predict(norm.normalize(t.observe(c))));
+        wins += t.result == 1;
+    }
     return wins;
+}
+
+inline int evaluate(const Session &s, QString path, bool best = false) {
+    auto starts = testStarts(s.c, path);
+    if (best && s.best()) {
+        auto model = s.model;
+        model.weights = s.best()->weights;
+        return landings(s.c, model, s.best()->stats, starts);
+    }
+    return landings(s.c, s.model, s.stats, starts);
+}
+
+inline Array gravityReport(const Session &s, QString pool, QString path = {}) {
+    // Keep the winner from the active training task, even at unseen test gravities.
+    Settings test(Object{{"multi", true}, {"pool", pool}});
+    require(test.gravities.size() <= 12, "Choose at most 12 test gravities.");
+    const auto starts = testStarts(s.c, path);
+    auto winner = s.best();
+    auto best = s.model;
+    if (winner)
+        best.weights = winner->weights;
+    Array rows;
+    for (double g : test.gravities) {
+        Object row{{"gravity", g},
+                   {"flights", starts.size()},
+                   {"current", landings(s.c, s.model, s.stats, starts, g)}};
+        if (winner)
+            row["best"] = landings(s.c, best, winner->stats, starts, g);
+        rows.append(row);
+    }
+    return rows;
 }

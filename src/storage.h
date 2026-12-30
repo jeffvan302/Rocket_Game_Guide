@@ -97,7 +97,14 @@ inline Session restore(Object doc) {
         require(gen > 0 && gen <= s.history.size() && s.history.at(gen - 1).toObject() == report &&
                     !report["partial"].toBool(),
                 "Invalid best generation");
-        s.winners[it.key()] = {unpack(w["stats"]), decode(w["weights"], count), report};
+        auto task = QJsonDocument::fromJson(it.key().toUtf8()).object();
+        require(!task.isEmpty(), "Invalid task group");
+        auto key = Settings::taskKey(task);
+        Winner candidate{unpack(w["stats"]), decode(w["weights"], count), report};
+        // Older sessions may have separate winners for equivalent gravity lists.
+        auto old = s.winners.constFind(key);
+        if (old == s.winners.cend() || old->beats(report["rate"].toDouble(), report["mean"].toDouble()))
+            s.winners[key] = std::move(candidate);
     }
     return s;
 }

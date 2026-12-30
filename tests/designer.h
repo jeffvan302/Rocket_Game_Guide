@@ -113,5 +113,29 @@ inline int designerTest(QGuiApplication &app, QQuickWindow *window) {
     mouse(scope->mapToScene({0, 0}), QEvent::MouseMove);
     settle();
     require(scope->nodeInfo(0, 0).isEmpty(), "Hover state");
+    window->resize(1380, 880);
+    window->setProperty("tab", 1);
+    settle();
+    auto history = desk->session.history;
+    click("testGravity");
+    for (int i = 0; desk->gravityWorker && i < 120; i++)
+        settle();
+    require(!desk->gravityWorker && desk->gravityScores.size() == 5 && history == desk->session.history,
+            "Read-only gravity test failed");
+    settle();
+    desk->writeTo(desk->folder.filePath("pre-example.orbit"));
+    window->setProperty("tab", 0);
+    settle();
+    click("exampleButton");
+    require(desk->session.c.architecture == desk->gravityLayout() && desk->session.c.multi &&
+                desk->session.best() && desk->session.history.size() == 150,
+            "Gravity example");
+    for (int i = 0; desk->gravityWorker && i < 120; i++)
+        settle();
+    require(desk->gravityScores.size() == 5, "Example test failed");
+    for (QJsonValue row : desk->gravityScores)
+        require(row["best"].toInt() >= 60 && row["current"].toInt() >= 60, "Example performance regression");
+    settle();
+    window->grabWindow().save("gravity.png");
     return 0;
 }

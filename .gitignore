@@ -2,6 +2,7 @@
 /dist/
 /out/
 *.orbit
+!/examples/Gravity-CNN.orbit
 aqtinstall.log
 __pycache__/
 *.user

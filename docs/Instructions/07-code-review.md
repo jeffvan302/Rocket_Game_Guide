@@ -1,5 +1,7 @@
 # Stage 07 · Code review
 
+**Part 2 review.** The [Gravity CNN walkthrough and review](07-gravity-review.md) compares five layouts and tests retention under changes in gravity.
+
 **First review complete.** Read the [verification report](07-results.md) before repeating this checklist for a later release. The Windows build has passed the automated checks. Cross-machine validation and the independent learner walkthrough remain open.
 
 - [ ] **Assumptions** — Revisit the [Stage 05 review](05-plan-review.md). Which assumptions did the results support or contradict? Which remain untested? For example, did higher scores translate into more safe landings?

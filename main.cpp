@@ -137,7 +137,17 @@ int cli(QStringList args) {
             << std::endl;
         return 0;
     }
+    if (args.value(1) == "gravity-check") {
+        require(!opt("load").isEmpty(), "Specify --load SESSION");
+        auto session = restore(readJson(opt("load")));
+        auto levels =
+            opt("pool", session.c.multi ? session.c.pool : QString::number(session.c.gravity, 'g', 16));
+        auto rows = gravityReport(session, levels, opt("evaluate"));
+        std::cout << QJsonDocument(rows).toJson(QJsonDocument::Compact).constData() << std::endl;
+        return 0;
+    }
     if (args.value(1) == "--help") {
+        std::cout << "Orbit gravity-check --load SESSION [--pool G1,G2,...] [--evaluate CSV]" << std::endl;
         std::cout << "Orbit [gui | smoke-test | headless-train] [--load PATH] [--save PATH] [--config JSON] "
                      "[--generations N] [--games N] [--seed N] [--seconds N] [--evaluate CSV] [--interval N]"
                   << std::endl;

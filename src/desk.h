@@ -8,11 +8,14 @@ class Desk : public QObject {
     Q_PROPERTY(QJsonObject data READ data NOTIFY changed)
     Q_PROPERTY(QJsonObject config READ config NOTIFY configured)
     Q_PROPERTY(QJsonArray fields READ fields CONSTANT)
+    Q_PROPERTY(QString gravityLayout READ gravityLayout CONSTANT)
     Q_PROPERTY(QString message MEMBER message NOTIFY notice)
   public:
     Session session{Settings{}};
     QTemporaryDir folder;
     QProcess process;
+    QProcess *gravityWorker = nullptr;
+    Array gravityScores;
     std::unique_ptr<Channel> link;
     QTimer pulse;
     QElapsedTimer elapsed;
@@ -54,6 +57,8 @@ class Desk : public QObject {
             wins += shot["result"].toInt() == 1;
         return {{"running", running},
                 {"dirty", dirty},
+                {"testing", gravityWorker != nullptr},
+                {"scores", gravityScores},
                 {"saving", !pendingSave.isEmpty()},
                 {"state", statusText},
                 {"gen", display["gen"]},
@@ -103,6 +108,53 @@ class Desk : public QObject {
             return false;
         }
     }
+    void clearTest() {
+        gravityScores = {};
+        if (auto worker = std::exchange(gravityWorker, nullptr)) {
+            worker->disconnect(this);
+            worker->kill();
+            worker->deleteLater();
+        }
+    }
+    Q_INVOKABLE void checkGravity(QString levels) {
+        if (running || gravityWorker)
+            return;
+        attempt([&] {
+            require(folder.isValid(), "Cannot create temporary test session");
+            auto path = folder.filePath("test.orbit");
+            saveSession(session, path);
+            gravityScores = {};
+            auto worker = gravityWorker = new QProcess(this);
+            worker->setCreateProcessArgumentsModifier(
+                [](QProcess::CreateProcessArguments *a) { a->flags |= CREATE_NO_WINDOW; });
+            auto finishTest = [this, worker](int code) {
+                if (worker != gravityWorker)
+                    return;
+                gravityWorker = nullptr;
+                if (!code)
+                    gravityScores = QJsonDocument::fromJson(worker->readAllStandardOutput()).array();
+                if (gravityScores.isEmpty())
+                    tell("Gravity test failed. " +
+                         (code < 0 ? worker->errorString()
+                                   : QString::fromUtf8(worker->readAllStandardError()).trimmed().left(120)));
+                else
+                    tell("Gravity test complete. Training and session unchanged.");
+                worker->deleteLater();
+                Q_EMIT changed();
+            };
+            connect(worker, &QProcess::finished, this, [finishTest](int code, QProcess::ExitStatus status) {
+                finishTest(status == QProcess::CrashExit ? -1 : code);
+            });
+            connect(worker, &QProcess::errorOccurred, this, [finishTest](QProcess::ProcessError error) {
+                if (error == QProcess::FailedToStart)
+                    finishTest(-1);
+            });
+            tell("Testing the active controllers on 64 matched starts per gravity");
+            Q_EMIT changed();
+            worker->start(QCoreApplication::applicationFilePath(),
+                          {"gravity-check", "--load", path, "--pool", levels});
+        });
+    }
     Q_INVOKABLE bool apply(QJsonObject cfg, bool fresh) {
         if (running)
             return false;
@@ -114,6 +166,7 @@ class Desk : public QObject {
                 session = Session(c);
             else
                 session.configure(c);
+            clearTest();
             dirty = fresh || dirty || changedSettings;
             if (fresh || change) {
                 recent = {};
@@ -211,10 +264,17 @@ class Desk : public QObject {
                 writeTo(path);
         });
     }
-    Q_INVOKABLE void load(QUrl url) {
+    static constexpr auto examplePath = ":/examples/Gravity-CNN.orbit";
+    QString gravityLayout() const {
+        return readJson(examplePath)["settings"].toObject()["architecture"].toString();
+    }
+    Q_INVOKABLE void loadExample() { loadSession(examplePath); }
+    Q_INVOKABLE void load(QUrl url) { loadSession(url.toLocalFile()); }
+    void loadSession(const QString &path) {
         if (!running)
             attempt([&] {
-                session = restore(readJson(url.toLocalFile()));
+                session = restore(readJson(path));
+                clearTest();
                 dirty = false;
                 recent = {};
                 replay = {};
@@ -222,7 +282,7 @@ class Desk : public QObject {
                 Q_EMIT configured();
                 resetWatch();
                 Q_EMIT replaced();
-                tell("Loaded " + url.fileName());
+                tell("Loaded " + QFileInfo(path).fileName());
             });
     }
     void receive() {
@@ -328,6 +388,7 @@ class Desk : public QObject {
         });
     }
     ~Desk() {
+        clearTest();
         if (link) {
             link->control(2);
             if (!process.waitForFinished(5000)) {

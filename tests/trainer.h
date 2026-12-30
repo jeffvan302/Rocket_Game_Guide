@@ -31,6 +31,34 @@ inline void regression() {
     again.generation();
     trialNet.generation();
     require(copy.model.weights == experiment.model.weights, "CNN restart diverged");
+    Settings mixed(Object{{"multi", true}, {"pool", "6.8,8,9.5"}, {"games", 4}, {"epochs", 1}});
+    Session levels(mixed);
+    auto noWinner = gravityReport(levels, "7.4");
+    require(!noWinner.first().toObject().contains("best"), "Invented a winner");
+    Trainer mixTrainer{levels};
+    mixTrainer.generation();
+    auto beforeTest = snapshot(levels);
+    const auto report = gravityReport(levels, "8,6.8,8,9.5");
+    auto afterTest = snapshot(levels);
+    beforeTest.remove("savedAt");
+    afterTest.remove("savedAt");
+    require(beforeTest == afterTest && report.size() == 4 && report[0] == report[2] &&
+                report[0]["flights"].toInt() == 64 && report[0]["best"].isDouble(),
+            "Gravity test mutated training");
+    auto legacy = beforeTest["winners"].toObject();
+    auto key = legacy.keys().first();
+    auto value = legacy.take(key);
+    legacy[key.replace("6.8, 8, 9.5", "6.8,8,9.5")] = value;
+    beforeTest["winners"] = legacy;
+    auto reloaded = restore(beforeTest);
+    auto changed = mixed.json();
+    changed["pool"] = "6.80, 8.0, 9.50";
+    reloaded.configure(Settings(changed));
+    require(reloaded.best() && gravityReport(reloaded, "8,6.8,8,9.5") == report,
+            "Reformatted gravity list lost winner");
+    changed["pool"] = "6.8,8,10";
+    reloaded.configure(Settings(changed));
+    require(!reloaded.best(), "New gravity list reused unrelated winner");
     Settings c(Object{{"games", 10}, {"epochs", 2}});
     Session a(c);
     auto initial = a.model.weights;

@@ -16,6 +16,15 @@ Extract the entire folder and double-click **Orbit.exe**. Keep the DLLs and subf
 8. Open **Design** to edit the hidden layers and actor output. Hover over an activation to explore its curve. **Try CNN** loads an experimental convolution and pooling preset into the editor. **Revert** restores the active layout.
 9. Save your current session, then choose **Build new network** and start training again. Building resets both networks, training history and optimizer state. Save session records the active model only. The draft stays in the editor until you build or discard it.
 
+## Try the trained Gravity CNN
+
+1. Under **Training**, click **Load trained Gravity CNN**. Save any previous work first. Orbit opens the embedded example and runs 64 matching flights at each test gravity. Check the **Current** and **Best** scores in **Physics**.
+2. Change the **Gravity test** list and press **Test gravity levels**. This only tests the active model. It leaves training settings and weights alone. The top landing rate includes exploration during training. The test uses deterministic commands.
+3. To practice more levels, add them to the **Gravity pool**, keep earlier levels in the list and apply physics. Set the additional generations in Training, resume, and repeat the test. The pool randomly picks one gravity per flight. Resume updates Current. Best is a saved comparison for the active task.
+4. **Design → Gravity CNN** copies the layout only. To reproduce the example, start fresh with seed 7, 24 flights per generation and otherwise default settings. Train 80 generations at 9.5. Enable the pool with `6.8,8,9.5` and resume for 70 more. Changing the seed can lead to very different results.
+
+See the [Stage 7 gravity review](docs/Instructions/07-gravity-review.md) for experiments and limits.
+
 ## Command line
 
 From the extracted folder in PowerShell, run the following commands. Choose a writable folder for session files.
@@ -25,6 +34,7 @@ From the extracted folder in PowerShell, run the following commands. Choose a wr
 .\Orbit.exe headless-train --games 4 --generations 1 --save first.orbit
 .\Orbit.exe headless-train --load first.orbit --games 2 --generations 1 --save next.orbit
 .\Orbit.exe gui --load next.orbit
+.\Orbit.exe gravity-check --load next.orbit --pool "6.8,8,9.5"
 ```
 
 A generation count means additional generations. Use `--config` with a JSON object to override settings. The fields and limits are defined in src/settings.h. Unsupported shapes need a fresh session. Use `--help` for the short list of controls.
