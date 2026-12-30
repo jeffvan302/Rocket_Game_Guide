@@ -200,3 +200,30 @@ $env:QT_QUICK_BACKEND = "software"
 $env:QT_QPA_FONTDIR = "$env:SystemRoot\Fonts"
 .\dist\Orbit\Orbit.exe gui --profile 2 --test-pool "6.8,8,9.5" --load examples/Gravity-CNN.orbit
 ```
+
+## Follow-up review
+
+Instruction 023 reviewed [revision faa1926](https://github.com/jeffvan302/Rocket_Game_Guide/commit/faa19268298db2daa3f3cc4980dc883206906452) on Windows. The Release build, both CTest suites and `tests/release.ps1` passed with offscreen Qt rendering. The following additional checks exposed open issues. The application code is unchanged by this review.
+
+### High · Wrong controller in an automated benchmark
+
+From the project root, choose a filename that does not exist and run the following command.
+
+```powershell
+.\dist\Orbit\Orbit.exe gui --profile 2 --test-pool 8 --load missing-session.orbit
+$LASTEXITCODE
+```
+
+[The profiler](../../main.cpp#L74) continues after [the load attempt](../../src/desk.h#L357) reports an error to the interface. In this run it completed 890,470 flights with Current at update zero and exited with code 0. The requested controller was never loaded. Treat this as a blocker for unattended comparisons. A missing or invalid session should produce a nonzero exit code before any flights, and a valid session should identify the expected controller.
+
+### Medium · Test controls can discard training recordings
+
+Finish a generation with 15 recorded paths in Both. Select Test, choose Off, start and stop testing, then return to Train and select Both. An isolated Qt test using the same [mode-switching code](../../src/desk.h#L34) counted 15 training recordings after Stop test and zero on returning to Train. Review flights became unavailable. The generation history remained intact. The reverse transition also matters. Reducing history to 10 in Train and restoring it to 15 left only 10 recorded test paths. Check both directions with independent buffers before closing this issue.
+
+### Medium · Invalid command-line options change the experiment
+
+Run `Orbit.exe headless-train --games 2 --generations 1 --multi typo --pool "6.8,8,9.5" --save check.orbit` in a disposable folder. The [option parser](../../main.cpp#L188) accepted the typo, disabled the pool and trained at gravity 9.5. Invalid text supplied to `--seconds` and `--interval` also returned success with both limits disabled. A regression check should require clear errors before training begins.
+
+### Low · An old screenshot can satisfy a new release check
+
+In a disposable test directory, copy an earlier `continuous.png`, mark that copy read-only and run `Orbit.exe gui --design-test`. The test returned success and the original timestamp remained unchanged. The [capture](../../tests/designer.h#L201) ignores the save result and the [release check](../../tests/release.ps1#L31) only looks for an existing file. Verify that each required screenshot was written successfully during the current run.

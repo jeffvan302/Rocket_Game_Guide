@@ -156,6 +156,11 @@ These decisions refine [request 019](03-requirements.md#iteration-2-testing-opti
 1. Implement the [reviewed plan](iteration-2-testing.md) for faster playback, read-only testing across gravity levels, separate curves and a wider network workspace.
 2. Follow the [implementation and verification steps](iteration-2-testing.md#stage-06-implementation) to reproduce the changes and see what the measurements showed.
 
+## 023 · Iteration 2 — Review Orbit for bugs
+
+1. Check the implementation for incorrect behavior. Run the existing tests and investigate cases they may miss.
+2. Use the [Stage 07 follow-up review](iteration-2-testing.md#follow-up-review) to reproduce the findings and decide what needs to pass before closing them.
+
 ## How to record the next instruction
 
 Insert the next numbered entry above this section. Group related requests from the same message as numbered items. Link each entry to the stage it affects. Several instructions can contribute to one stage.
