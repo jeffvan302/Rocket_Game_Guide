@@ -62,7 +62,19 @@ int gui(int argc, char **argv) {
                 previous = now;
             },
             Qt::QueuedConnection);
+        const bool testing = args.contains("--test-pool");
         QTimer::singleShot(400, &app, [&] {
+            if (testing) {
+                auto pool = args.value(args.indexOf("--test-pool") + 1);
+                window->setProperty("gravityList", pool);
+                if (args.contains("--fast"))
+                    window->setProperty("speed", 300);
+                control.setTestMode(true);
+                elapsed.start();
+                control.startTest(pool, "99");
+                QTimer::singleShot(60000, &control, &Desk::stopTest);
+                return;
+            }
             auto cfg = control.config();
             cfg["generations"] = 45;
             cfg["games"] = 32;
@@ -71,15 +83,21 @@ int gui(int argc, char **argv) {
         });
         QTimer poll;
         QObject::connect(&poll, &QTimer::timeout, &app, [&]() {
-            if (!elapsed.isValid() || control.running)
+            if (!elapsed.isValid() || control.running || control.testWorker)
                 return;
             std::sort(intervals.begin(), intervals.end());
             std::cout << "mode=" << mode << " capacity=" << size << " ms=" << elapsed.elapsed()
                       << " frames=" << intervals.size()
                       << " p95=" << intervals.value(int(.95 * intervals.size()))
                       << " p99=" << intervals.value(int(.99 * intervals.size()))
-                      << " steps=" << control.session.steps << " traces=" << control.recent.size()
+                      << " steps=" << control.session.steps << " traces=" << control.paths().size()
                       << std::endl;
+            if (testing) {
+                const auto &trial = control.trial;
+                std::cout << QJsonDocument(trial.summary).toJson(QJsonDocument::Compact).constData() << std::endl;
+                app.exit(trial.finished && trial.error.isEmpty() && !trial.chart.isEmpty() ? 0 : 7);
+                return;
+            }
             app.exit(control.session.history.size() == 45 && control.recent.size() == (mode == 3 ? 0 : size)
                          ? 0
                          : 7);

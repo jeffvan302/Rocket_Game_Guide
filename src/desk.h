@@ -1,5 +1,6 @@
 #pragma once
 #include "channel.h"
+#include "evaluation.h"
 #include <QtQuick>
 #include <QtGui>
 
@@ -16,6 +17,71 @@ class Desk : public QObject {
     QProcess process;
     QProcess *gravityWorker = nullptr;
     Array gravityScores;
+    std::unique_ptr<TestWorker> testWorker;
+    TestFrame trial;
+    bool testMode = false, stoppingTest = false;
+    double speed = 1.;
+    bool showingTest() const { return testMode && !trial.summary.isEmpty(); }
+    bool playing() const { return running || inspect || showingTest(); }
+    const Array &paths() const { return showingTest() ? trial.recent : recent; }
+    bool occupied() const { return running || testWorker || gravityWorker; }
+    Q_INVOKABLE void playbackSpeed(int percent) { speed = std::clamp(percent, 100, 300) / 100.; }
+    Q_INVOKABLE void setTestMode(bool on) {
+        if (occupied() || testMode == on)
+            return;
+        testMode = on;
+        if (!on)
+            while (recent.size() > (mode == 3 ? 0 : capacity))
+                recent.removeFirst();
+        inspect = false;
+        replay = {};
+        Q_EMIT changed();
+        Q_EMIT testPlot();
+    }
+    Q_INVOKABLE void startTest(QString levels, QString seed) {
+        if (occupied() || !testMode)
+            return;
+        attempt([&] {
+            bool ok;
+            int number = seed.toInt(&ok);
+            require(ok, "Enter a numeric test seed.");
+            Evaluation run(session, prefer, levels, number);
+            TestFrame initial;
+            initial.summary = run.report(0);
+            testWorker = std::make_unique<TestWorker>(std::move(run), mode == 3 ? 0 : capacity);
+            trial = std::move(initial);
+            stoppingTest = false;
+            inspect = false;
+            replay = {};
+            tell("Testing on CPU. The controller and training session stay unchanged.");
+            Q_EMIT changed();
+            Q_EMIT testPlot();
+        });
+    }
+    Q_INVOKABLE void stopTest() {
+        if (!testWorker || stoppingTest)
+            return;
+        stoppingTest = true;
+        testWorker->stop();
+        Q_EMIT changed();
+    }
+    void receiveTest() {
+        auto next = testWorker->take();
+        if (next.summary.isEmpty())
+            return;
+        trial = std::move(next);
+        while (trial.recent.size() > (mode == 3 ? 0 : capacity))
+            trial.recent.removeFirst();
+        if (trial.finished) {
+            testWorker.reset();
+            stoppingTest = false;
+            tell(trial.error.isEmpty()
+                     ? "Test stopped. Results are kept until the next test or session change."
+                     : "Test incomplete. " + trial.error);
+        }
+        Q_EMIT changed();
+        Q_EMIT testPlot();
+    }
     std::unique_ptr<Channel> link;
     QTimer pulse;
     QElapsedTimer elapsed;
@@ -53,9 +119,15 @@ class Desk : public QObject {
     Object data() const {
         Object last = display["last"].toObject(), winner = display["winner"].toObject();
         int wins = 0;
-        for (QJsonValue shot : recent)
+        for (QJsonValue shot : paths())
             wins += shot["result"].toInt() == 1;
         return {{"running", running},
+                {"testMode", testMode},
+                {"evaluating", bool(testWorker)},
+                {"stoppingTest", stoppingTest},
+                {"trial", trial.summary},
+                {"updates", session.model.updates},
+                {"testError", trial.error},
                 {"dirty", dirty},
                 {"testing", gravityWorker != nullptr},
                 {"scores", gravityScores},
@@ -69,7 +141,7 @@ class Desk : public QObject {
                 {"partial", last["partial"]},
                 {"best", winner["rate"]},
                 {"bestGen", winner["generation"]},
-                {"recent", recent.size()},
+                {"recent", paths().size()},
                 {"wins", wins},
                 {"last", lastResult ? outcomes[lastResult] : "Watching"},
                 {"landed", counts[1]},
@@ -117,7 +189,7 @@ class Desk : public QObject {
         }
     }
     Q_INVOKABLE void checkGravity(QString levels) {
-        if (running || gravityWorker)
+        if (occupied() || testMode)
             return;
         attempt([&] {
             require(folder.isValid(), "Cannot create temporary test session");
@@ -156,7 +228,7 @@ class Desk : public QObject {
         });
     }
     Q_INVOKABLE bool apply(QJsonObject cfg, bool fresh) {
-        if (running)
+        if (occupied())
             return false;
         return attempt([&] {
             Settings c(cfg);
@@ -167,6 +239,11 @@ class Desk : public QObject {
             else
                 session.configure(c);
             clearTest();
+            if (fresh || changedSettings) {
+                trial = {};
+                replay = {};
+                Q_EMIT testPlot();
+            }
             dirty = fresh || dirty || changedSettings;
             if (fresh || change) {
                 recent = {};
@@ -181,7 +258,7 @@ class Desk : public QObject {
         });
     }
     Q_INVOKABLE void begin(QJsonObject cfg) {
-        if (!apply(cfg, false))
+        if (testMode || !apply(cfg, false))
             return;
         attempt([&] {
             require(folder.isValid(), "Cannot create temporary session");
@@ -194,6 +271,7 @@ class Desk : public QObject {
                 {"--worker", id, file(), QString::number(QCoreApplication::applicationPid())});
             process.setCreateProcessArgumentsModifier(
                 [](QProcess::CreateProcessArguments *a) { a->flags |= CREATE_NO_WINDOW; });
+            trial = {};
             running = true;
             inspect = false;
             statusText = "Training";
@@ -213,6 +291,8 @@ class Desk : public QObject {
         Q_EMIT changed();
     }
     Q_INVOKABLE void view(int m, int count, bool best, bool featured) {
+        if (testWorker)
+            best = prefer;
         if (!running && prefer != best) {
             prefer = best;
             resetWatch();
@@ -223,9 +303,13 @@ class Desk : public QObject {
         highlight = featured;
         if (link)
             link->view(m, count, best);
-        while (recent.size() > count)
+        if (testWorker)
+            testWorker->view(mode == 3 ? 0 : capacity);
+        while (trial.recent.size() > capacity)
+            trial.recent.removeFirst();
+        while (!testMode && recent.size() > count)
             recent.removeFirst();
-        if (mode == 3) {
+        if (!testMode && mode == 3) {
             recent = {};
             inspect = false;
         }
@@ -237,7 +321,7 @@ class Desk : public QObject {
         Q_EMIT frame();
     }
     Q_INVOKABLE void examine() {
-        if (!running && !recent.isEmpty()) {
+        if (!occupied() && !testMode && !recent.isEmpty()) {
             inspect = !inspect;
             Q_EMIT changed();
         }
@@ -271,9 +355,12 @@ class Desk : public QObject {
     Q_INVOKABLE void loadExample() { loadSession(examplePath); }
     Q_INVOKABLE void load(QUrl url) { loadSession(url.toLocalFile()); }
     void loadSession(const QString &path) {
-        if (!running)
+        if (!occupied())
             attempt([&] {
                 session = restore(readJson(path));
+                trial = {};
+                testMode = false;
+                Q_EMIT testPlot();
                 clearTest();
                 dirty = false;
                 recent = {};
@@ -327,15 +414,23 @@ class Desk : public QObject {
             skyTime += seconds;
         if (running && ++framesSince % 2 == 0)
             receive();
-        if (running || inspect) {
-            if ((mode == 1 || mode == 2) && !recent.isEmpty()) {
+        if (testWorker)
+            receiveTest();
+        advancePlayback(seconds);
+        Q_EMIT frame();
+    }
+    void advancePlayback(double seconds) {
+        seconds *= speed;
+        if (playing()) {
+            const auto &visiblePaths = paths();
+            if ((mode == 1 || mode == 2) && !visiblePaths.isEmpty()) {
                 replayClock += seconds;
                 if (replay.isEmpty() ||
                     replayClock >
                         replay["path"].toArray().last().toArray().at(5).toInt() * session.c.dt + .45) {
-                    Object pick = recent.last().toObject();
+                    Object pick = visiblePaths.last().toObject();
                     if (highlight) {
-                        for (QJsonValue j : recent) {
+                        for (QJsonValue j : visiblePaths) {
                             bool a = j["result"].toInt() == 1, b = pick["result"].toInt() == 1;
                             if ((a && !b) || (a == b && j["score"].toDouble() >= pick["score"].toDouble()))
                                 pick = j.toObject();
@@ -371,7 +466,6 @@ class Desk : public QObject {
                 }
             }
         }
-        Q_EMIT frame();
     }
     Desk() {
         resetWatch();
@@ -403,5 +497,6 @@ class Desk : public QObject {
     void changed();
     void notice();
     void panels();
+    void testPlot();
     void frame();
 };

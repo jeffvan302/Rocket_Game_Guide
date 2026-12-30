@@ -14,7 +14,7 @@ To explore the application without writing code, [run the Windows app](#run-the-
 
 ### Orbit · Rocket Learning Lab
 
-Orbit is a Windows 11 x64 desktop application. A small neural network learns to control the rocket’s throttle and steering by trial and error. Training runs on the CPU. Watch recent flights, replay a landing at normal speed and compare the current controller with the best one saved during training.
+Orbit is a Windows 11 x64 desktop application. A small neural network learns to control the rocket’s throttle and steering by trial and error. Training runs on the CPU. Watch recent flights, replay a landing at up to triple speed and compare the current controller with the best one saved during training.
 
 ### Run the packaged application
 
@@ -29,6 +29,16 @@ Extract the entire folder and double-click **Orbit.exe**. Keep the DLLs and subf
 7. Hover over any node in **Current** or **Best**. The bottom panel shows its role. For convolution and pooling it maps the node to its channel and position, highlights its incoming connections and traces the window back to the original sensors. During evaluation, the tooltip also shows the last normalized input or actor command.
 8. Open **Design** to edit the hidden layers and actor output. Hover over an activation to explore its curve. **Try CNN** loads an experimental convolution and pooling preset into the editor. **Revert** restores the active layout.
 9. Save your current session, then choose **Build new network** and start training again. Building resets both networks, training history and optimizer state. Save session records the active model only. The draft stays in the editor until you build or discard it.
+
+### Test a controller without training
+
+1. Pause training or load a session. Choose **Test** above the training controls. Select **Current** or **Best**. Best becomes available after a full generation for the current task. Apply pending settings in Train first.
+2. Enter one to twelve distinct gravities, for example `6.8, 8, 9.5`. Keep seed `99` to repeat a sequence of starts or change it to try new ones. **Start test** runs the selected controller continuously. The test list also appears under Physics and leaves the training pool alone.
+3. Watch the total and the per-gravity results. The training curve stays fixed on the left. The test curve on the right adds a cumulative point after every eight flights per gravity. With three levels, that’s one point every 24 flights. The charts stack on narrow screens. Drag the handle on the network’s left edge to widen the diagram or editor.
+4. Use **−** and **+** under the flight view for 100–300% playback. They also work when watching the live controller. Speed changes leave physics, training and test results alone. **Off** skips recording new paths during testing.
+5. Choose **Stop test** to review the results. Every completed flight counts once, including any partial batch. Replays never add results. The report retains the original controller, seed and gravities even if you select a different controller. Return to **Train** to resume learning manually.
+
+Test results stay in memory until another run, a settings or session change, or exit. Saving a session preserves training only. To compare both controllers on exactly the same starts, use **Train → Physics → Test gravity levels**.
 
 ### Try the trained Gravity CNN
 

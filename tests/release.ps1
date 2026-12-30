@@ -28,6 +28,7 @@ try {
     Invoke-OrbitCheck headless-train --games 4 --generations 2 --architecture '64:tanh,64:elu' --multi true --pool '6,9' --save custom.orbit
     Invoke-OrbitCheck gui --load custom.orbit --mesh --preview mesh.png
     Invoke-OrbitCheck gui --design-test
+    if(!(Test-Path continuous.png) -or !(Test-Path small.png)){throw "Missing continuous test views"}
     $before = Get-FileHash custom.orbit
     $rows = Invoke-OrbitCheck gravity-check --load custom.orbit --pool '6,7.5,9' | ConvertFrom-Json
     if ($rows.Count -ne 3 -or $rows[1].gravity -ne 7.5 -or $rows[1].flights -ne 64 -or

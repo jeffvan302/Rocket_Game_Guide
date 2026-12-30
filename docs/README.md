@@ -26,7 +26,7 @@ Read [How seven stages shaped Orbit](Instructions/seven-stages-in-practice.md) t
 | [06 · Build and run Orbit](Instructions/06-development.md) | Train, inspect, save and resume a controller. | Complete a new run and add another generation from disk. |
 | [07 · Code review](Instructions/07-code-review.md) | Review the results, limitations, and experiments. | Compare the measured evidence against the goals. |
 
-**Iteration 2, planning only.** Review the [new requirements](Instructions/03-requirements.md#iteration-2-testing-options) and the [proposal for faster replay and continuous model testing](Instructions/iteration-2-testing.md).
+**Iteration 2.** Review the [new requirements](Instructions/03-requirements.md#iteration-2-testing-options) and the [implementation and checks for faster replay and continuous model testing](Instructions/iteration-2-testing.md).
 
 **Stage 07 follow-up.** [Try the trained Gravity CNN and test different gravity levels](Instructions/07-gravity-review.md).
 

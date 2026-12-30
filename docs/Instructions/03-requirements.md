@@ -51,7 +51,7 @@ The [implementation plan](04-implementation-plan.md) separates confirmed decisio
 - **I2-05 · Safe return** — Keep both models, input statistics, optimizer state and training history unchanged. Stop to inspect the results and resume training only on request.
 - **I2-06 · Network workspace** — Let the user drag the right panel farther left on wide screens to enlarge Current, Best and Design while keeping the simulator and both charts usable.
 
-The [iteration 2 plan and critical review](iteration-2-testing.md) distinguish these decisions from proposed sampling targets and layout limits. Implementation has not started.
+The [iteration 2 plan and critical review](iteration-2-testing.md) distinguish these decisions from proposed sampling targets and layout limits. See the [implementation and verification](iteration-2-testing.md#stage-06-implementation) for the choices tested in Orbit.
 
 ## How to add a requirement
 

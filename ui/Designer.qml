@@ -267,7 +267,7 @@ ColumnLayout {
     }
     RowLayout {
         Chip {text:"Revert";enabled:design.modified;onClicked:design.restore()}
-        Chip {objectName:"buildDesign";text:design.busy?"Pause to build":"Build new network";accent:true;Layout.fillWidth:true
+        Chip {objectName:"buildDesign";text:"Build new network";accent:true;Layout.fillWidth:true
             enabled:!design.busy&&!design.result.error&&design.modified;onClicked:design.build()}
     }
 }

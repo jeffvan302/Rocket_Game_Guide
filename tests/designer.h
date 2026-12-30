@@ -19,10 +19,11 @@ inline int designerTest(QGuiApplication &app, QQuickWindow *window) {
         require(item && item->isVisible(), "Missing design control: " + name);
         return item;
     };
-    auto mouse = [&](QPointF pos, QEvent::Type type) {
+    auto mouse = [&](QPointF pos, QEvent::Type type, bool drag = false) {
         QMouseEvent event(type, pos, window->mapToGlobal(pos.toPoint()),
                           type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
-                          type == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier);
+                          drag || type == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton,
+                          Qt::NoModifier);
         app.sendEvent(window, &event);
     };
     auto click = [&](QString name) {
@@ -137,5 +138,140 @@ inline int designerTest(QGuiApplication &app, QQuickWindow *window) {
         require(row["best"].toInt() >= 60 && row["current"].toInt() >= 60, "Example performance regression");
     settle();
     window->grabWindow().save("gravity.png");
+    // Check the example against two different sets of independent starts.
+    for (int seed : {99, 101}) {
+        Evaluation run(desk->session, false, "6.8,8,9.5", seed);
+        std::array<int, 3> leftStarts{};
+        std::array<double, 3> offset{}, height{}, tilt{}, horizontal{}, vertical{};
+        for (int n = 1; n <= 256; ++n) {
+            for (int level = 0; level < 3; ++level) {
+                run.fly(1);
+                auto pose = run.recent.last().toObject()["path"].toArray().first().toArray();
+                double x = pose.at(0).toDouble();
+                leftStarts[level] += x < 0;
+                offset[level] += std::abs(x);
+                height[level] += pose.at(1).toDouble();
+                tilt[level] += std::abs(pose.at(2).toDouble());
+                horizontal[level] += std::abs(pose.at(6).toDouble());
+                vertical[level] += pose.at(7).toDouble();
+                if (n == 64 || n == 256) {
+                    require(run.scores[level].done == n, "Missing test starts");
+                    qInfo() << "sample" << seed << n << run.levels[level] << "wins" << run.scores[level].wins
+                            << "left" << leftStarts[level] << "mean |x|, y, |tilt|, |vx|, vy"
+                            << offset[level] / n << height[level] / n << tilt[level] / n
+                            << horizontal[level] / n << vertical[level] / n;
+                }
+            }
+        }
+    }
+    QVariant rate;
+    require(QMetaObject::invokeMethod(window, "pct", Q_RETURN_ARG(QVariant, rate),
+                                      Q_ARG(QVariant, QVariant(147024. / 147062))) &&
+                rate.toString() == "99.97%",
+            "Near-perfect test displayed as perfect");
+    auto before = snapshot(desk->session);
+    auto curve = desk->display["chart"].toArray();
+    window->resize(1920, 950);
+    settle();
+    click("testMode");
+    click("bestTab");
+    click("runTest");
+    require(desk->testWorker && desk->prefer && !find("trainMode")->isEnabled() &&
+                !find("currentTab")->isEnabled(),
+            "Test locks");
+    for (int i = 0; i < 80 && desk->trial.chart.isEmpty(); ++i)
+        settle();
+    require(!desk->trial.chart.isEmpty() && desk->trial.summary["levels"].toArray().size() == 5,
+            "Live test batches");
+    auto expand = [&] {
+        auto handle = find("divider");
+        auto start = handle->mapToScene(handle->boundingRect().center());
+        auto end = start - QPointF(320, 0);
+        mouse(start, QEvent::MouseButtonPress);
+        mouse(end, QEvent::MouseMove, true);
+        mouse(end, QEvent::MouseButtonRelease);
+        settle();
+        require(handle->parentItem()->width() > 560, "Network panel drag");
+    };
+    expand();
+    click("faster");
+    auto left = find("learningPlot"), right = find("testPlot");
+    require(left->x() < right->x() && std::abs(left->width() - right->width()) < 2 && desk->speed == 1.5,
+            "Split graphs or playback");
+    window->grabWindow().save("continuous.png");
+    click("designTab");
+    expand();
+    window->resize(1080, 660);
+    settle();
+    require(left->y() < right->y(), "Stacked graphs");
+    window->grabWindow().save("small.png");
+    click("runTest");
+    for (int i = 0; i < 30 && desk->testWorker; ++i)
+        settle();
+    require(!desk->testWorker && desk->trial.error.isEmpty() && !desk->replay.isEmpty(), "Test stop");
+    auto report = desk->trial.summary;
+    desk->pulse.stop();
+    auto shot = desk->replay;
+    auto clock = desk->replayClock;
+    click("faster");
+    require(shot == desk->replay && clock == desk->replayClock && desk->speed == 2, "Speed restarted replay");
+    desk->replayClock = 0;
+    desk->advancePlayback(.01);
+    require(std::abs(desk->replayClock - .02) < 1e-8, "Replay clock");
+    for (int multiplier : {1, 2, 3}) {
+        desk->playbackSpeed(100 * multiplier);
+        desk->replayClock = 0;
+        double end = shot["path"].toArray().last().toArray().at(5).toInt() * desk->session.c.dt + .45;
+        desk->advancePlayback((end - .001) / multiplier);
+        require(desk->replay == shot && std::abs(desk->replayClock - end + .001) < 1e-7,
+                "Premature replay end");
+        desk->advancePlayback(.002);
+        require(desk->replayClock == 0 && desk->trial.summary == report, "Replay counted twice");
+        desk->replay = shot;
+    }
+    desk->pulse.start();
+    click("currentTab");
+    require(!desk->prefer && desk->trial.summary == report &&
+                report["source"].toString().startsWith("Best") && desk->display["chart"].toArray() == curve,
+            "Attribution or replay changed totals");
+    window->resize(2560, 1150);
+    settle();
+    require(find("divider")->parentItem()->width() > 560 && left->x() < right->x(), "Restore wide view");
+    desk->startTest("8", "1");
+    desk->stopTest();
+    for (int i = 0; i < 30 && desk->testWorker; ++i)
+        settle();
+    require(desk->trial.summary["seed"].toInt() == 1 &&
+                desk->trial.summary["source"].toString().startsWith("Current") && desk->trial.finished,
+            "Quick restart");
+    click("trainMode");
+    auto after = snapshot(desk->session);
+    before.remove("savedAt");
+    after.remove("savedAt");
+    require(before == after && !desk->running && !desk->testMode, "Test changed session");
+    desk->pulse.stop();
+    desk->resetWatch();
+    desk->playbackSpeed(100);
+    desk->advancePlayback(.5);
+    auto pose = desk->watch->pose();
+    desk->playbackSpeed(300);
+    desk->advancePlayback(.1);
+    auto fast = desk->watch->pose();
+    require(fast[5].toInt() == pose[5].toInt() + 3, "Live clock");
+    Array trajectory;
+    double score = 0;
+    for (int multiplier : {1, 2, 3}) {
+        desk->resetWatch();
+        desk->rng.seed(42);
+        desk->playbackSpeed(100 * multiplier);
+        do {
+            desk->advancePlayback(.01);
+        } while (!desk->watch->result);
+        if (multiplier == 1) {
+            trajectory = desk->evalFrames;
+            score = desk->watch->score;
+        }
+        require(desk->evalFrames == trajectory && desk->watch->score == score, "Live speed changed flight");
+    }
     return 0;
 }

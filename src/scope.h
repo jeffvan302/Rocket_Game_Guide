@@ -31,6 +31,10 @@ class Scope : public QQuickPaintedItem {
             if (panel == 0)
                 update();
         });
+        connect(desk, &Desk::testPlot, this, [this] {
+            if (panel == 3)
+                update();
+        });
         connect(desk, &Desk::panels, this, [this] {
             if (panel)
                 update();
@@ -42,7 +46,7 @@ class Scope : public QQuickPaintedItem {
         if (w < 40 || h < 40)
             return;
         p.setRenderHint(QPainter::Antialiasing);
-        if (panel == 1)
+        if (panel == 1 || panel == 3)
             graph(p, w, h);
         else if (panel == 2)
             network(p, w, h);

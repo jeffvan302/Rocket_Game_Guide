@@ -281,7 +281,7 @@ void Scope::scene(QPainter &p, double W, double H) {
                   text, 12);
         }
     };
-    bool playback = desk->running || desk->inspect;
+    bool playback = desk->playing();
     if (!playback && desk->watch) {
         double instant =
             desk->watch->result ? desk->watch->n : std::max(0., desk->watch->n - 1 + desk->fraction / c.dt);
@@ -294,15 +294,29 @@ void Scope::scene(QPainter &p, double W, double H) {
                   .arg(desk->watch->a * 180 / pi, 0, 'f', 1),
               muted);
     } else if (playback) {
-        if (desk->mode == 3 || desk->recent.isEmpty()) {
-            label(p, 20, 30, desk->mode == 3 ? "TRAINING VIEW OFF" : "WAITING FOR FIRST FLIGHTS", text);
+        const auto &samples = desk->paths();
+        auto caption = [&](QString name, const Object &v) {
+            auto prefix = desk->showingTest() ? "TEST " + name : name;
+            auto generation = desk->showingTest() ? QString() : QString("   GEN %1").arg(v["gen"].toInt());
+            return QString("%1   #%2%3    G %4")
+                .arg(prefix)
+                .arg(v["id"].toInteger())
+                .arg(generation)
+                .arg(v["gravity"].toDouble());
+        };
+        if (desk->mode == 3 || samples.isEmpty()) {
+            label(p, 20, 30,
+                  desk->mode == 3                            ? "VIEW OFF"
+                  : desk->showingTest() && !desk->testWorker ? "NO RECORDINGS FOR THIS TEST"
+                                                             : "WAITING FOR FIRST FLIGHTS",
+                  text);
             return;
         }
         if (desk->mode != 1) {
             int i = 0;
-            for (QJsonValue v : desk->recent) {
+            for (QJsonValue v : samples) {
                 int e = v["result"].toInt();
-                p.setOpacity(.13 + .87 * (++i) / desk->recent.size());
+                p.setOpacity(.13 + .87 * (++i) / samples.size());
                 trace(v["path"].toArray(), 1e9, e == 1 ? mint : orange, true, e);
             }
             p.setOpacity(1);
@@ -310,32 +324,23 @@ void Scope::scene(QPainter &p, double W, double H) {
         if (desk->mode != 0 && !desk->replay.isEmpty()) {
             const Object &v = desk->replay;
             trace(v["path"].toArray(), desk->replayClock / c.dt, text, false, v["result"].toInt());
-            label(p, 16, 46,
-                  QString("%1   #%2   GEN %3    G %4")
-                      .arg(desk->highlight ? "HIGHLIGHT" : "REPLAY")
-                      .arg(v["id"].toInteger())
-                      .arg(v["gen"].toInt())
-                      .arg(v["gravity"].toDouble()),
-                  mint);
+            label(p, 16, 46, caption(desk->highlight ? "HIGHLIGHT" : "REPLAY", v), mint);
         } else {
-            auto v = desk->recent.last().toObject();
-            label(p, 16, 24,
-                  QString("LATEST   #%1    GEN %2    G %3")
-                      .arg(v["id"].toInteger())
-                      .arg(v["gen"].toInt())
-                      .arg(v["gravity"].toDouble()),
-                  mint);
+            label(p, 16, 24, caption("LATEST", samples.last().toObject()), mint);
         }
     }
 }
 void Scope::graph(QPainter &p, double W, double H) {
-    auto rows = desk->display["chart"].toArray();
+    bool test = panel == 3;
+    auto rows = test ? desk->trial.chart : desk->display["chart"].toArray();
     double lo = 0, hi = 1;
     for (QJsonValue r : rows) {
         lo = std::min(lo, r["mean"].toDouble());
         hi = std::max(hi, r["peak"].toDouble());
     }
-    for (int i = 0; i < 5; i++) {
+    // A perfect landing rate should not hide a series of record scores.
+    hi += (hi - lo) * .06;
+    for (int i = 0; i < 5; i += (H < 85 ? 2 : 1)) {
         double y = 10 + (H - 32) * i / 4;
         p.setPen(C("#243248"));
         p.drawLine(P(37, y), P(W - 46, y));
@@ -344,7 +349,7 @@ void Scope::graph(QPainter &p, double W, double H) {
             label(p, W - 42, y + 4, QString::number(hi - i * (hi - lo) / 4, 'f', 0), muted, 10);
     }
     if (rows.isEmpty()) {
-        label(p, 50, H * .45, "Start training to plot your first generation", muted);
+        label(p, 50, H * .45, test ? "Awaiting first batch" : "Awaiting first generation", muted);
         return;
     }
     int count = int(rows.size());
@@ -370,8 +375,11 @@ void Scope::graph(QPainter &p, double W, double H) {
         p.setBrush(Qt::NoBrush);
         p.drawPath(plot);
     }
-    label(p, 36, H - 4, "GEN " + QString::number(rows.first()["generation"].toInt()), muted, 10);
-    label(p, W - 94, H - 4, QString::number(rows.last()["generation"].toInt()), muted, 10);
+    QString key = test ? "batch" : "generation";
+    label(p, 36, H - 4,
+          (test ? "TEST BATCH " : "GENERATION ") + QString::number(rows.first()[key].toInteger()), muted, 10);
+    if (count > 1)
+        label(p, W - 92, H - 4, QString::number(rows.last()[key].toInteger()), muted, 10);
 }
 static QPointF nodeCenter(double W, double H, int columns, int l, int count, int n) {
     double spacing = std::min(28., std::max(1., H - 56) / std::max(1, count - 1));
@@ -435,7 +443,7 @@ QJsonObject Scope::nodeInfo(double x, double y) {
         bool input = !column;
         QString details = (input ? inputs : outputs).at(hit);
         QString value;
-        if (!desk->running && !desk->inspect && desk->sampled)
+        if (!desk->playing() && desk->sampled)
             value = (input ? "Normalized input   " : "Actor command   ") +
                     QString::number(input ? desk->lastInput[hit] : desk->lastAction[hit], 'f', 3);
         return {{"title", QString("%1 %2   ·   ").arg(input ? "Input" : "Output").arg(hit + 1) +

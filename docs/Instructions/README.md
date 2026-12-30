@@ -144,12 +144,17 @@ These decisions resolve entry 011's open questions and refine the performance pr
 3. During Test, split the chart area equally between training on the left and testing on the right.
 4. Let the user drag the network panel farther left to enlarge both the network view and the editor.
 
-These decisions refine [request 019](03-requirements.md#iteration-2-testing-options). See the [layout and acceptance checks](iteration-2-testing.md#wide-screen-layout). Work remains in Stages 03–05.
+These decisions refine [request 019](03-requirements.md#iteration-2-testing-options). See the [layout and acceptance checks](iteration-2-testing.md#wide-screen-layout). This request covered Stages 03–05.
 
 ## 021 · Iteration 2 — Check readiness for implementation
 
 1. Review the plan against Orbit’s existing controls and identify any remaining gaps before coding.
 2. Separate [recommended starting choices](iteration-2-testing.md#implementation-readiness) from questions that require a working build to answer.
+
+## 022 · Iteration 2 — Implement and verify continuous testing
+
+1. Implement the [reviewed plan](iteration-2-testing.md) for faster playback, read-only testing across gravity levels, separate curves and a wider network workspace.
+2. Follow the [implementation and verification steps](iteration-2-testing.md#stage-06-implementation) to reproduce the changes and see what the measurements showed.
 
 ## How to record the next instruction
 

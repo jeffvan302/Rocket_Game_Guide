@@ -1,10 +1,10 @@
 # Orbit iteration 2 · Faster demonstrations and model testing
 
-**Instructions 019–021 · Stages 03–05 only.** These [additional requirements](03-requirements.md#iteration-2-testing-options) leave the original training workflow intact. The [readiness review](#implementation-readiness) separates recommended defaults from measurements. No application changes or benchmarks have been made for this iteration.
+**Instructions 019–022 · Stages 03–07.** These [additional requirements](03-requirements.md#iteration-2-testing-options) leave the original training workflow intact. The [readiness review](#implementation-readiness) separates recommended defaults from measurements. Jump to the [implementation](#stage-06-implementation) or [verification results](#stage-07-review).
 
 A presenter may want to watch one descent quickly or find out how often a controller lands. These need different clocks. At 300% a 30-second recording still takes 10 seconds. A test can finish many flights while one example plays.
 
-**Decisions from the review.** Keep viewing speed separate from physics. Continuous Test flies one fixed controller on varied scenarios. The results appear beside the training graph. A replay shows an existing result and never generates a second result. The exact speed steps, sample targets and panel limits below are proposals.
+**Decisions from the review.** Keep viewing speed separate from physics. Continuous Test flies one fixed controller on varied scenarios. The results appear beside the training graph. A replay shows an existing result and never generates a second result. The plan below records the starting proposals. The implementation section records the choices that shipped.
 
 | What the learner wants | Proposed action | What advances |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ During Test, divide the available graph area down the middle. Resizing the right
 
 Use a consistent legend, a 0–100% landing-rate scale and labeled score axes. The graphs describe different processes. A higher test rate alone does not mean the model improved during Test.
 
-In [Main.qml](../../ui/Main.qml), dragging is currently capped at 460 pixels for Current and Best and 480 for Design. Replace those fixed ceilings with limits based on available window width. Keep separate preferred widths for viewing and editing. Allow both to grow farther left when space permits. Reserve space for the central flight controls and readable plots. If the window becomes too narrow for two plots, try stacking them with training above Test. Restore the split and preferred panel width when space returns. Resizing must leave the model, design draft and test session intact.
+In [Main.qml](../../ui/Main.qml), dragging was originally capped at 460 pixels for Current and Best and 480 for Design. Replace those fixed ceilings with limits based on available window width. Keep separate preferred widths for viewing and editing. Allow both to grow farther left when space permits. Reserve space for the central flight controls and readable plots. If the window becomes too narrow for two plots, try stacking them with training above Test. Restore the split and preferred panel width when space returns. Resizing must leave the model, design draft and test session intact.
 
 ## Delivery sequence
 
@@ -109,7 +109,7 @@ Each phase has an exit check. Playback and panel resizing can be assessed indepe
 
 ## Implementation readiness
 
-**Ready to begin Phase A.** No additional product decision blocks the first implementation. The following are recommended defaults for review, with checks to run during development.
+**Stage 05 decision.** No additional product decision blocks the first implementation. The following are recommended defaults for review, with checks to run during development.
 
 | Remaining gap | Recommended behavior | How to verify it |
 | --- | --- | --- |
@@ -142,3 +142,61 @@ Each phase has an exit check. Playback and panel resizing can be assessed indepe
 | How fast is useful? | Trial target of at least three completed flights per second overall over 60 seconds with Both and 15 recent paths. Repeat at one and three gravity levels, 100% and 300%, and with the display off. Record the CPU, model and actual rates. This proposed threshold awaits review and measurement. |
 
 **Checkpoint.** Start with the controller isolation check. Use the working build to measure coverage, chart update delay, throughput and readable panel widths before settling on final values.
+
+
+## Stage 06 implementation
+
+Use the [Windows build instructions](06-development.md) and the [application walkthrough](../../README.md#test-a-controller-without-training). Reproduce this iteration in the following order.
+
+1. Write the [isolation check](../../tests/trainer.h) first. Train a short run, duplicate the saved session and take only one branch through Test. Train both branches one more generation. Compare their saved contents, omitting only the timestamp. This checks the optimizer and future learning as well as the visible scores.
+2. In [Evaluation](../../src/evaluation.h), copy the selected actor and its input statistics from the same controller. Draw from a private random stream. Sort the distinct gravity levels and visit each once per round. Run the existing flight simulator to a terminal result before updating either total. Cancel an unfinished flight without counting it.
+3. Run that loop on a CPU thread. Publish the first result, then the latest totals roughly every 100 ms, and always publish a final report. The interface can skip a display update because the worker already counted every finish. Keep up to 300 cumulative chart points and 10, 15 or 20 recent paths. Off skips new path recordings.
+4. In [Desk](../../src/desk.h), allow only one of training, continuous testing and the fixed comparison at a time. A stopped test keeps its own controller label, seed and gravity rows in memory. Each new run owns a fresh worker and report. Keep test results out of the saved training session.
+5. Connect [the controls](../../ui/Main.qml) to [the flight view and charts](../../src/scope.cpp). Multiply elapsed viewing time by 1 to 3 in half steps. Keep the simulator step and scenery clock unchanged. Give each plot half the chart space at a combined width of at least 560 logical pixels. Stack below that. Let the network and editor each remember a width up to 48% of the window while reserving 440 pixels for the center.
+6. Build with `pwsh -File build.ps1 -Package` and run `pwsh -File tests/release.ps1`. The [interface test](../../tests/designer.h) loads the Gravity CNN, runs the fixed comparison, tests Best, resizes both panels, changes speed, stops, switches to Current and starts another test. Inspect `continuous.png` and `small.png` under `build/release tests`.
+
+## Stage 07 review
+
+### What the checks caught
+
+- On an early stop, charting the partial batch as a complete point would imply equal coverage. At 194 finishes across three levels the counters show 65, 65 and 64. The last balanced point represents 192 flights. At 95 finishes across twelve levels the chart is still empty. Flight 96 supplies the first point.
+- A perfect landing rate can cover the entire peak-score line if both sit on the upper edge. The score scale now leaves headroom. The landing scale stays at 0–100%. In the interface tests, 1920×950 showed equal plots, 1080×660 stacked them and expanding restored the wider network. The tests also exercised the compact layout at 125% scale.
+- Changing playback speed preserves the recording and its position. Separate tests replay a flight at 100%, 200% and 300% and compare the same seeded live descent at all three speeds. A simulated controller failure leaves the last complete count intact. A rapid restart receives a fresh report.
+- The two training branches produced identical saved state after the next generation. Running the tests with and without recorded paths also produced identical scores for the same seed and flight count.
+
+### How much do the starting conditions vary?
+
+The example’s Current controller landed all 1,536 flights across two seeds and three gravities. The first 64 flights per level are part of the 256. The table shows how many launches started to the left of the pad and the mean absolute horizontal distance from it. Columns follow gravity order 6.8, 8, 9.5.
+
+| Seed | Flights per level | Left starts | Mean distance in meters |
+| --- | ---: | --- | --- |
+| 99 | 64 | 33, 25, 29 | 33.5, 35.6, 32.8 |
+| 99 | 256 | 126, 134, 132 | 34.2, 34.1, 32.6 |
+| 101 | 64 | 28, 30, 27 | 34.8, 35.5, 34.9 |
+| 101 | 256 | 124, 121, 112 | 33.3, 34.3, 34.7 |
+
+Eight flights per level makes a useful chart interval. For comparisons, inspect at least the 64 and 256 checkpoints and repeat with another seed. Equal counts still leave differences in starting conditions. Perfect observed scores on these levels give little evidence about harder settings. Try another gravity range or a less trained model before drawing conclusions. For a controlled comparison of Current and Best, use the fixed check in Physics.
+
+### Sustained testing on Windows 11 x64
+
+These are completed **test flights per second**, rounded to the nearest flight. Each run lasted 60 seconds on an AMD Ryzen 9 5900X. Four instances ran together for each display setting using the offscreen Qt software renderer at 1380×880. The **Both** setting recorded 15 recent paths and played one in the foreground. The profiling build preceded the final score display adjustments. These figures describe this workload and machine. They do not measure PPO updates or physical monitor latency.
+
+| Current controller | Gravity | Both 100% | Both 300% | Off |
+| --- | --- | ---: | ---: | ---: |
+| Default untrained dense | 8 | 10,225 | 10,128 | 13,139 |
+| Default untrained dense | 6.8, 8, 9.5 | 9,555 | 9,506 | 12,393 |
+| Trained Gravity CNN | 8 | 2,446 | 2,427 | 2,864 |
+| Trained Gravity CNN | 6.8, 8, 9.5 | 2,451 | 2,448 | 2,872 |
+
+All runs cleared the target of three flights per second. The untrained dense controller landed zero times. Flight lengths and model cost both affect throughput. Across all runs the 95th percentile of frame intervals was 17.7–18.2 ms. Working sets sampled at 19, 38 and 57 seconds ranged from 144.9 to 148.5 MiB per process. Longer sessions and other graphics drivers remain unmeasured.
+
+**Why run a longer test?** With three levels at 100%, Current landed 147,024 of 147,062 flights. All 38 misses occurred at 9.5. A single decimal place would have displayed 100.0% overall. The interface now shows 99.97% for this case and reserves 100% for a perfect record. The shorter samples above missed this weakness entirely.
+
+Repeat one measurement from the repository root in PowerShell. Omit `--load` for the default dense controller, add `--fast` for 300%, or change `--profile 2` to `--profile 3` for Off. The JSON field `fps` counts completed flights per second.
+
+```powershell
+$env:QT_QPA_PLATFORM = "offscreen"
+$env:QT_QUICK_BACKEND = "software"
+$env:QT_QPA_FONTDIR = "$env:SystemRoot\Fonts"
+.\dist\Orbit\Orbit.exe gui --profile 2 --test-pool "6.8,8,9.5" --load examples/Gravity-CNN.orbit
+```
