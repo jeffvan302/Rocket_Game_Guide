@@ -1,6 +1,6 @@
 # Stage 04 · Acceptance checklist
 
-**Iteration 2 supplement.** Use the [proposed acceptance checks for I2-01 through I2-06](iteration-2-testing.md#acceptance-checks) alongside this checklist. Those checks have not been run.
+**Iteration 2 supplement.** Use the [proposed acceptance checks for I2-01 through I2-06](iteration-2-testing.md#acceptance-checks) alongside this checklist. See the [measured results](iteration-2-testing.md#stage-07-review) and [follow-up regression checks](iteration-2-testing.md#verifying-the-four-fixes) for completed checks and remaining limitations.
 
 Return to the [implementation plan](04-implementation-plan.md). This checklist covers [reference revision 9a36f08](https://github.com/jeffvan302/ml_rocket_lander/blob/9a36f086a161f904ce572b5d0fdb6e85c180ba0b/project_requirements.md). The original item numbers and the new guide's R01–R10 identifiers are separate.
 

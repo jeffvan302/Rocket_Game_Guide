@@ -166,6 +166,7 @@ struct Settings {
 #undef FIELD
         for (auto k : o.keys())
             require(json().contains(k), "Unknown setting: " + k);
+        require(!o.contains("multi") || o["multi"].isBool(), "multi must be a boolean");
         multi = o["multi"].toBool();
         pool = o["pool"].toString(pool);
         if (multi) {

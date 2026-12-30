@@ -74,7 +74,7 @@ pwsh -File tests/release.ps1
 
 Use an empty distribution folder and close running copies first. To run the optional Python experiments, use a Python environment with matching CPU PyTorch and NumPy. The matched optimizer comparison also uses the packaged Visual C++ and Qt libraries. Build with `-Package` first. To recreate the four reference traces, run `python experiments/trace.py PATH_TO_REFERENCE` and build again.
 
-Check that both CTest suites pass. The package test runs without the build toolchain on PATH, saves and reopens a session, tests invalid input, and checks the desktop and worker using an offscreen display. Expected negative tests report an unsupported file and invalid gravity. Look for the final success message. The test writes captures in `build/release tests`.
+Check that both CTest suites pass. The package test runs without the build toolchain on PATH, saves and reopens a session, tests invalid input, and checks the desktop and worker using an offscreen display. Expected negative tests report an unsupported file and invalid gravity. Look for the final success message. The test prints the path of a new folder under `build/release tests` for each run. Inspect that folder for the current captures.
 
 Run `dist\Orbit\Orbit.exe` for the real desktop. The entire Orbit folder is required. The installer-free package includes no pretrained model. The optional 3D hull is a lit mesh drawn over the same planar simulation. The default hull is vector art. Use the animation style you prefer.
 

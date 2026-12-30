@@ -37,11 +37,11 @@ ApplicationWindow {
     function setLevels(value) { gravityList=value; results.visible=false }
     function score(x) { return typeof x === "number" ? x.toFixed(1) : "—" }
     property var draft: ({})
-    property int mode: 2
-    property int amount: 15
+    readonly property int mode: stats.viewMode
+    readonly property int amount: stats.historySize
     property bool best: false
     property bool designing: Qt.application.arguments.indexOf("--design") >= 0
-    property bool feature: false
+    readonly property bool feature: stats.highlight
     property int tab: 0
     property int netWidth: 288
     property int designWidth: 366
@@ -439,7 +439,7 @@ ApplicationWindow {
                             Txt {Layout.fillWidth:true;text:stats.testing?"Gravity check":stats.evaluating?"Testing":testMode&&hasReport?"Test replay":stats.inspect?"History":stats.state; font.weight:Font.DemiBold;leftPadding:4}
                             Repeater {model:["History","Replay","Both","Off"]
                                 Key {required property int index;required property string modelData;small:true;text:modelData
-                                    selected:root.mode===index;onClicked:{root.mode=index;root.select()}
+                                    objectName:"viewMode"+index;selected:root.mode===index;onClicked:lab.view(index, root.amount, root.best, root.feature)
                                 }
                             }
                         }
@@ -448,7 +448,7 @@ ApplicationWindow {
                             Layout.leftMargin:12;Layout.rightMargin:10;Layout.preferredHeight:39;Layout.fillWidth:true
                             Txt {Layout.fillWidth:true; font.pixelSize:12; color:root.faint
                                 text:root.busy||stats.inspect||(testMode&&hasReport) ? (root.mode===3?"Display disabled":stats.wins+" / "+stats.recent+" recent landings") : width<310?"Last: "+stats.last+"    •    "+stats.landed+" landed":"Last: "+stats.last+"    •    "+stats.landed+" landed    "+stats.crash+" crashed    "+stats.lost+" out    "+stats.timeout+" timed out"}
-                            Key {small:true;visible:!testMode&&!root.locked&&stats.recent>0;text:stats.inspect?"Watch model":"Review flights";onClicked:lab.examine()}
+                            Key {objectName:"reviewFlights";small:true;visible:!testMode&&!root.locked&&stats.recent>0;text:stats.inspect?"Watch model":"Review flights";onClicked:lab.examine()}
                             Key {small:true;text:"−";enabled:speed>100;Accessible.name:"Slower playback";onClicked:root.speed-=50}
                             Txt {text:root.speed+"%";Layout.preferredWidth:44; horizontalAlignment:Text.AlignHCenter;font.weight:Font.DemiBold;color:root.aqua}
                             Key {objectName:"faster";small:true;text:"+";enabled:speed<300;Accessible.name:"Faster playback";onClicked:root.speed+=50}
@@ -553,13 +553,13 @@ ApplicationWindow {
                         RowLayout {
                             Repeater {model:[10,15,20]
                                 Key {required property int modelData; small:true;Layout.fillWidth:true;text:modelData+""
-                                    selected:root.amount===modelData;onClicked:{root.amount=modelData;root.select()}}
+                                    objectName:"historySize"+modelData;selected:root.amount===modelData;onClicked:lab.view(root.mode, modelData, root.best, root.feature)}
                             }
                         }
                         Cap {text:"REPLAY SELECTION"}
                         RowLayout {
-                            Key {small:true;Layout.fillWidth:true;text:"Latest";selected:!root.feature;onClicked:{root.feature=false;root.select()}}
-                            Key {small:true;Layout.fillWidth:true;text:"Highlight";selected:root.feature;onClicked:{root.feature=true;root.select()}}
+                            Key {small:true;Layout.fillWidth:true;text:"Latest";selected:!root.feature;onClicked:lab.view(root.mode, root.amount, root.best, false)}
+                            Key {small:true;Layout.fillWidth:true;text:"Highlight";selected:root.feature;onClicked:lab.view(root.mode, root.amount, root.best, true)}
                         }
                         Txt {visible:root.height>780;Layout.fillWidth:true; text:root.feature?"Landing first, then highest score":"Most recent completed flight";color:root.faint;font.pixelSize:11}
                     }

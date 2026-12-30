@@ -3,6 +3,28 @@
 #include "src/scope.h"
 #include <QQuickStyle>
 #include "tests/designer.h"
+
+static QString option(const QStringList &args, const QString &flag, QString fallback = {}) {
+    auto index = args.indexOf(flag);
+    if (index < 0)
+        return fallback;
+    require(index == args.lastIndexOf(flag), "Repeated option " + flag);
+    auto value = args.value(index + 1);
+    // An explicitly empty architecture connects the sensors straight to the output layer.
+    require(index + 1 < args.size() && !value.startsWith("--") &&
+                (!value.trimmed().isEmpty() || (flag == "--architecture" && value.isEmpty())),
+            "Missing value for " + flag);
+    return value;
+}
+
+static int integerOption(const QStringList &args, const QString &flag, int fallback, int low, int high) {
+    bool ok;
+    auto value = option(args, flag, QString::number(fallback)).toInt(&ok);
+    require(ok && value >= low && value <= high,
+            QString("%1 must be an integer from %2 to %3").arg(flag).arg(low).arg(high));
+    return value;
+}
+
 int gui(int argc, char **argv) {
     QQuickStyle::setStyle("Basic");
     QGuiApplication app(argc, argv);
@@ -34,18 +56,23 @@ int gui(int argc, char **argv) {
             },
             Qt::QueuedConnection);
     }
-    if (args.contains("--load"))
-        control.load(
-            QUrl::fromLocalFile(QFileInfo(args.value(args.indexOf("--load") + 1)).absoluteFilePath()));
+    if (args.contains("--load")) {
+        const auto path = QFileInfo(option(args, "--load")).absoluteFilePath();
+        if (!control.loadSession(path)) {
+            std::cerr << "Failed to load " << path.toStdString() << ": " << control.message.toStdString()
+                      << std::endl;
+            return 1;
+        }
+    }
     if (args.contains("--profile")) {
-        int mode = std::clamp(args.value(args.indexOf("--profile") + 1).toInt(), 0, 3);
-        int size = args.contains("--traces")
-                       ? std::clamp(args.value(args.indexOf("--traces") + 1).toInt(), 10, 20)
-                       : 15;
+        const int mode = integerOption(args, "--profile", 2, 0, 3);
+        const int size = integerOption(args, "--traces", 15, 10, 20);
+        const auto pool = option(args, "--test-pool");
+        const bool testing = !pool.isEmpty();
+        const auto initialGenerations = control.session.history.size();
         window->resize(1380, 880);
         window->setPosition(-24000, -24000);
-        window->setProperty("mode", mode);
-        window->setProperty("amount", size);
+        control.setTestMode(testing);
         control.view(mode, size, false, false);
         control.mesh = args.contains("--mesh");
         QElapsedTimer elapsed;
@@ -62,16 +89,18 @@ int gui(int argc, char **argv) {
                 previous = now;
             },
             Qt::QueuedConnection);
-        const bool testing = args.contains("--test-pool");
         QTimer::singleShot(400, &app, [&] {
             if (testing) {
-                auto pool = args.value(args.indexOf("--test-pool") + 1);
                 window->setProperty("gravityList", pool);
                 if (args.contains("--fast"))
                     window->setProperty("speed", 300);
-                control.setTestMode(true);
                 elapsed.start();
                 control.startTest(pool, "99");
+                if (!control.testWorker) {
+                    std::cerr << control.message.toStdString() << std::endl;
+                    app.exit(7);
+                    return;
+                }
                 QTimer::singleShot(60000, &control, &Desk::stopTest);
                 return;
             }
@@ -94,11 +123,13 @@ int gui(int argc, char **argv) {
                       << std::endl;
             if (testing) {
                 const auto &trial = control.trial;
-                std::cout << QJsonDocument(trial.summary).toJson(QJsonDocument::Compact).constData() << std::endl;
+                std::cout << QJsonDocument(trial.summary).toJson(QJsonDocument::Compact).constData()
+                          << std::endl;
                 app.exit(trial.finished && trial.error.isEmpty() && !trial.chart.isEmpty() ? 0 : 7);
                 return;
             }
-            app.exit(control.session.history.size() == 45 && control.recent.size() == (mode == 3 ? 0 : size)
+            app.exit(control.session.history.size() == initialGenerations + 45 &&
+                             control.recent.size() == (mode == 3 ? 0 : size)
                          ? 0
                          : 7);
         });
@@ -124,7 +155,11 @@ int gui(int argc, char **argv) {
             control.begin(cfg);
         });
         QTimer::singleShot(1450, &app, [&] {
-            window->grabWindow().save("training.png");
+            if (!window->grabWindow().save("training.png")) {
+                std::cerr << "Cannot save training.png" << std::endl;
+                app.exit(3);
+                return;
+            }
             control.save(QUrl::fromLocalFile(control.folder.filePath("paused.orbit")));
         });
         QTimer::singleShot(4500, &app, [&] {
@@ -141,13 +176,7 @@ int gui(int argc, char **argv) {
 }
 
 int cli(QStringList args) {
-    auto opt = [&](QString key, QString fallback = QString()) {
-        int i = args.indexOf("--" + key);
-        if (i < 0)
-            return fallback;
-        require(i + 1 < args.size(), "Missing " + key);
-        return args[i + 1];
-    };
+    auto opt = [&](QString key, QString fallback = QString()) { return option(args, "--" + key, fallback); };
     if (args.value(1) == "smoke-test") {
         regression();
         std::cout
@@ -184,10 +213,12 @@ int cli(QStringList args) {
         QString key = args[i].mid(2);
         require(args[i].startsWith("--") && i + 1 < args.size(), "Expected --option value");
         if (cfg.contains(key)) {
-            if (key == "multi")
-                cfg[key] = args[i + 1] == "true";
-            else
-                cfg[key] = args[i + 1];
+            if (key == "multi") {
+                const auto value = opt(key).toLower();
+                require(value == "true" || value == "false", "--multi must be true or false");
+                cfg[key] = value == "true";
+            } else
+                cfg[key] = opt(key);
         } else
             require(
                 QStringList{"load", "save", "config", "capture", "evaluate", "seconds", "interval"}.contains(
@@ -202,9 +233,10 @@ int cli(QStringList args) {
     for (auto w : s.c.warnings)
         std::cerr << w.toStdString() << std::endl;
     Trainer t{s};
-    t.capacity = std::clamp(opt("capture").toInt(), 0, 20);
-    const int seconds = opt("seconds").toInt();
-    int interval = opt("interval").toInt();
+    t.capacity = integerOption(args, "--capture", 0, 0, 20);
+    const int seconds = integerOption(args, "--seconds", 0, 0, INT_MAX);
+    const int interval = integerOption(args, "--interval", 0, 0, INT_MAX);
+    const auto savePath = opt("save");
     QString evaluation = opt("evaluate");
     if (interval > 0)
         require(!evaluation.isEmpty(), "Specify --evaluate CSV with --interval");
@@ -231,8 +263,8 @@ int cli(QStringList args) {
         if (deadline)
             break;
     }
-    if (!opt("save").isEmpty())
-        saveSession(s, opt("save"));
+    if (!savePath.isEmpty())
+        saveSession(s, savePath);
     if (!opt("evaluate").isEmpty())
         std::cout << "Landings " << evaluate(s, opt("evaluate")) << " best "
                   << evaluate(s, opt("evaluate"), true) << std::endl;

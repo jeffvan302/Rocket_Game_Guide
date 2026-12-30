@@ -1,6 +1,6 @@
 # Orbit iteration 2 · Faster demonstrations and model testing
 
-**Instructions 019–022 · Stages 03–07.** These [additional requirements](03-requirements.md#iteration-2-testing-options) leave the original training workflow intact. The [readiness review](#implementation-readiness) separates recommended defaults from measurements. Jump to the [implementation](#stage-06-implementation) or [verification results](#stage-07-review).
+**Instructions 019–024 · Stages 03–07.** These [additional requirements](03-requirements.md#iteration-2-testing-options) leave the original training workflow intact. The [readiness review](#implementation-readiness) separates recommended defaults from measurements. Jump to the [implementation](#stage-06-implementation) or [verification results](#stage-07-review).
 
 A presenter may want to watch one descent quickly or find out how often a controller lands. These need different clocks. At 300% a 30-second recording still takes 10 seconds. A test can finish many flights while one example plays.
 
@@ -153,7 +153,7 @@ Use the [Windows build instructions](06-development.md) and the [application wal
 3. Run that loop on a CPU thread. Publish the first result, then the latest totals roughly every 100 ms, and always publish a final report. The interface can skip a display update because the worker already counted every finish. Keep up to 300 cumulative chart points and 10, 15 or 20 recent paths. Off skips new path recordings.
 4. In [Desk](../../src/desk.h), allow only one of training, continuous testing and the fixed comparison at a time. A stopped test keeps its own controller label, seed and gravity rows in memory. Each new run owns a fresh worker and report. Keep test results out of the saved training session.
 5. Connect [the controls](../../ui/Main.qml) to [the flight view and charts](../../src/scope.cpp). Multiply elapsed viewing time by 1 to 3 in half steps. Keep the simulator step and scenery clock unchanged. Give each plot half the chart space at a combined width of at least 560 logical pixels. Stack below that. Let the network and editor each remember a width up to 48% of the window while reserving 440 pixels for the center.
-6. Build with `pwsh -File build.ps1 -Package` and run `pwsh -File tests/release.ps1`. The [interface test](../../tests/designer.h) loads the Gravity CNN, runs the fixed comparison, tests Best, resizes both panels, changes speed, stops, switches to Current and starts another test. Inspect `continuous.png` and `small.png` under `build/release tests`.
+6. Build with `pwsh -File build.ps1 -Package` and run `pwsh -File tests/release.ps1`. The [interface test](../../tests/designer.h) loads the Gravity CNN, runs the fixed comparison, tests Best, resizes both panels, changes speed, stops, switches to Current and starts another test. Inspect `continuous.png` and `small.png` in the new folder printed by the release script under `build/release tests`.
 
 ## Stage 07 review
 
@@ -203,7 +203,7 @@ $env:QT_QPA_FONTDIR = "$env:SystemRoot\Fonts"
 
 ## Follow-up review
 
-Instruction 023 reviewed [revision faa1926](https://github.com/jeffvan302/Rocket_Game_Guide/commit/faa19268298db2daa3f3cc4980dc883206906452) on Windows. The Release build, both CTest suites and `tests/release.ps1` passed with offscreen Qt rendering. The following additional checks exposed open issues. The application code is unchanged by this review.
+Instruction 023 reviewed [revision faa1926](https://github.com/jeffvan302/Rocket_Game_Guide/commit/faa19268298db2daa3f3cc4980dc883206906452) on Windows. The Release build, both CTest suites and `tests/release.ps1` passed with offscreen Qt rendering. The following checks describe the original failures. Instruction 024 [fixed and retested all four](#verifying-the-four-fixes).
 
 ### High · Wrong controller in an automated benchmark
 
@@ -214,16 +214,25 @@ From the project root, choose a filename that does not exist and run the followi
 $LASTEXITCODE
 ```
 
-[The profiler](../../main.cpp#L74) continues after [the load attempt](../../src/desk.h#L357) reports an error to the interface. In this run it completed 890,470 flights with Current at update zero and exited with code 0. The requested controller was never loaded. Treat this as a blocker for unattended comparisons. A missing or invalid session should produce a nonzero exit code before any flights, and a valid session should identify the expected controller.
+[The profiler](https://github.com/jeffvan302/Rocket_Game_Guide/blob/faa19268298db2daa3f3cc4980dc883206906452/main.cpp#L74) continued after [the load attempt](https://github.com/jeffvan302/Rocket_Game_Guide/blob/faa19268298db2daa3f3cc4980dc883206906452/src/desk.h#L357) reports an error to the interface. In this run it completed 890,470 flights with Current at update zero and exited with code 0. The requested controller was never loaded. This made unattended comparisons unreliable. A missing or invalid session should produce a nonzero exit code before any flights, and a valid session should identify the expected controller.
 
 ### Medium · Test controls can discard training recordings
 
-Finish a generation with 15 recorded paths in Both. Select Test, choose Off, start and stop testing, then return to Train and select Both. An isolated Qt test using the same [mode-switching code](../../src/desk.h#L34) counted 15 training recordings after Stop test and zero on returning to Train. Review flights became unavailable. The generation history remained intact. The reverse transition also matters. Reducing history to 10 in Train and restoring it to 15 left only 10 recorded test paths. Check both directions with independent buffers before closing this issue.
+Finish a generation with 15 recorded paths in Both. Select Test, choose Off, start and stop testing, then return to Train and select Both. An isolated Qt test using the same [mode-switching code](https://github.com/jeffvan302/Rocket_Game_Guide/blob/faa19268298db2daa3f3cc4980dc883206906452/src/desk.h#L34) counted 15 training recordings after Stop test and zero on returning to Train. Review flights became unavailable. The generation history remained intact. The reverse transition also matters. Reducing history to 10 in Train and restoring it to 15 left only 10 recorded test paths. Check both directions with independent buffers before closing this issue.
 
 ### Medium · Invalid command-line options change the experiment
 
-Run `Orbit.exe headless-train --games 2 --generations 1 --multi typo --pool "6.8,8,9.5" --save check.orbit` in a disposable folder. The [option parser](../../main.cpp#L188) accepted the typo, disabled the pool and trained at gravity 9.5. Invalid text supplied to `--seconds` and `--interval` also returned success with both limits disabled. A regression check should require clear errors before training begins.
+Run `Orbit.exe headless-train --games 2 --generations 1 --multi typo --pool "6.8,8,9.5" --save check.orbit` in a disposable folder. The [option parser](https://github.com/jeffvan302/Rocket_Game_Guide/blob/faa19268298db2daa3f3cc4980dc883206906452/main.cpp#L188) accepted the typo, disabled the pool and trained at gravity 9.5. Invalid text supplied to `--seconds` and `--interval` also returned success with both limits disabled. A regression check should require clear errors before training begins.
 
 ### Low · An old screenshot can satisfy a new release check
 
-In a disposable test directory, copy an earlier `continuous.png`, mark that copy read-only and run `Orbit.exe gui --design-test`. The test returned success and the original timestamp remained unchanged. The [capture](../../tests/designer.h#L201) ignores the save result and the [release check](../../tests/release.ps1#L31) only looks for an existing file. Verify that each required screenshot was written successfully during the current run.
+In a disposable test directory, copy an earlier `continuous.png`, mark that copy read-only and run `Orbit.exe gui --design-test`. The test returned success and the original timestamp remained unchanged. The [capture](https://github.com/jeffvan302/Rocket_Game_Guide/blob/faa19268298db2daa3f3cc4980dc883206906452/tests/designer.h#L201) ignored the save result and the [release check](https://github.com/jeffvan302/Rocket_Game_Guide/blob/faa19268298db2daa3f3cc4980dc883206906452/tests/release.ps1#L31) only looked for an existing file. Verify that each required screenshot was written successfully during the current run.
+
+## Verifying the four fixes
+
+Instruction 024 returned to Stage 06 to correct each problem. For Stage 07, run `pwsh -File build.ps1 -Package` and then `pwsh -File tests/release.ps1` from the repository root. The [release script](../../tests/release.ps1) checks the exit status and error text of expected failures. A run that starts training or prints benchmark results during one of these checks fails.
+
+1. **Verify the controller.** The [startup code](../../main.cpp) now checks whether the requested session loaded before it starts a profile. Repeat the missing-file example above and try an invalid session. Both should fail before the first flight. As a positive check, the 60-second profile of the saved Gravity CNN reported Current at update 20,904, matching the session, with 174,925 completed flights across three gravities. The flight count depends on the machine and workload.
+2. **Preserve recordings in both directions.** [Desk](../../src/desk.h) keeps separate display modes, history limits and replay selections for Train and Test. The [interface test](../../tests/designer.h) switches Test to 10 and Off. After stopping, it compares all 15 original training paths and opens Review flights. It also checks that changing Train to 10 and back leaves 15 stopped test paths intact. Reducing a history limit still trims that tab’s own recordings.
+3. **Reject invalid options before training.** Repeat the typo example. Check that the program exits with an error and creates no session. Use true or false for `--multi`, nonnegative whole numbers for `--seconds` and `--interval`, and 0–20 for `--capture`. Zero disables the corresponding option. Profile modes are 0–3 and `--traces` accepts 10–20.
+4. **Require new screenshots.** Each release run uses a fresh directory. The script places a read-only image at the first capture path and verifies that the interface test reports the failed write. It then removes its test copy, reruns the interface test and checks that all 11 expected images are present and nonempty. This validates file production. Visual inspection remains useful for clipping and readability.

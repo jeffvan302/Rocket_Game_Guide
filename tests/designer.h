@@ -1,6 +1,9 @@
 #pragma once
 // Exercise the actual Qt Quick controls in the offline distribution.
 inline int designerTest(QGuiApplication &app, QQuickWindow *window) {
+    auto capture = [&](const QString &path) {
+        require(window->grabWindow().save(path), "Cannot save " + path);
+    };
     auto settle = [&] {
         QEventLoop loop;
         QTimer::singleShot(85, &loop, &QEventLoop::quit);
@@ -50,7 +53,7 @@ inline int designerTest(QGuiApplication &app, QQuickWindow *window) {
     mouse(scope->mapToScene({14, scope->height() / 2 - 28}), QEvent::MouseMove);
     settle();
     find("nodeTip");
-    window->grabWindow().save("node.png");
+    capture("node.png");
     click("designTab");
     click("cnn");
     click("units0");
@@ -63,7 +66,7 @@ inline int designerTest(QGuiApplication &app, QQuickWindow *window) {
     find("activation0")->forceActiveFocus();
     key(Qt::Key_Down);
     settle();
-    window->grabWindow().save("editor.png");
+    capture("editor.png");
     click("buildDesign");
     require(desk->session.c.architecture == "conv:5:3:tanh,max:2,16:tanh",
             "Draft not applied: " + desk->session.c.architecture);
@@ -81,7 +84,7 @@ inline int designerTest(QGuiApplication &app, QQuickWindow *window) {
                 info["sensors"].toString().contains("Fuel remaining") &&
                 info["operation"].toString().contains("Tanh"),
             "Convolution window");
-    window->grabWindow().save("filter.png");
+    capture("filter.png");
     auto pool = hover(2, 5, 9, 25);
     info = scope->nodeInfo(pool.x(), pool.y());
     require(info["channel"].toInt() == 1 && info["source"].toString().contains("9–10") &&
@@ -91,7 +94,7 @@ inline int designerTest(QGuiApplication &app, QQuickWindow *window) {
     require(!find("buildDesign")->isEnabled(), "Stale draft after build");
     window->resize(1080, 660);
     settle();
-    window->grabWindow().save("compact.png");
+    capture("compact.png");
     auto config = desk->config();
     config["architecture"] = "conv:4:3:relu,avg:2,conv:3:2:elu,8:tanh";
     config["games"] = 4;
@@ -110,7 +113,7 @@ inline int designerTest(QGuiApplication &app, QQuickWindow *window) {
     require(desk->prefer && info["source"].toString().contains("All 4 channels") &&
                 info["sensors"].toString().contains("5–10"),
             "Best stacked convolution");
-    window->grabWindow().save("stacked.png");
+    capture("stacked.png");
     mouse(scope->mapToScene({0, 0}), QEvent::MouseMove);
     settle();
     require(scope->nodeInfo(0, 0).isEmpty(), "Hover state");
@@ -137,7 +140,7 @@ inline int designerTest(QGuiApplication &app, QQuickWindow *window) {
     for (QJsonValue row : desk->gravityScores)
         require(row["best"].toInt() >= 60 && row["current"].toInt() >= 60, "Example performance regression");
     settle();
-    window->grabWindow().save("gravity.png");
+    capture("gravity.png");
     // Check the example against two different sets of independent starts.
     for (int seed : {99, 101}) {
         Evaluation run(desk->session, false, "6.8,8,9.5", seed);
@@ -198,13 +201,13 @@ inline int designerTest(QGuiApplication &app, QQuickWindow *window) {
     auto left = find("learningPlot"), right = find("testPlot");
     require(left->x() < right->x() && std::abs(left->width() - right->width()) < 2 && desk->speed == 1.5,
             "Split graphs or playback");
-    window->grabWindow().save("continuous.png");
+    capture("continuous.png");
     click("designTab");
     expand();
     window->resize(1080, 660);
     settle();
     require(left->y() < right->y(), "Stacked graphs");
-    window->grabWindow().save("small.png");
+    capture("small.png");
     click("runTest");
     for (int i = 0; i < 30 && desk->testWorker; ++i)
         settle();
@@ -273,5 +276,50 @@ inline int designerTest(QGuiApplication &app, QQuickWindow *window) {
         }
         require(desk->evalFrames == trajectory && desk->watch->score == score, "Live speed changed flight");
     }
+    // Reproduce the paused replay loss in both directions, through the real controls.
+    desk->pulse.start();
+    auto shortRun = desk->config();
+    shortRun["games"] = 16;
+    shortRun["generations"] = 1;
+    desk->begin(shortRun);
+    for (int i = 0; i < 120 && desk->running; ++i)
+        settle();
+    auto trainingPaths = desk->recent;
+    require(!desk->running && trainingPaths.size() == 15, "Missing training paths before test");
+    click("testMode");
+    click("historySize10");
+    click("viewMode3");
+    click("runTest");
+    for (int i = 0; i < 40 && !desk->trial.summary["done"].toInteger(); ++i)
+        settle();
+    click("runTest");
+    for (int i = 0; i < 40 && desk->testWorker; ++i)
+        settle();
+    require(!desk->testWorker && desk->trial.summary["done"].toInteger() > 0 && desk->trial.recent.isEmpty(),
+            "Off should keep scores only");
+    click("trainMode");
+    require(window->property("mode").toInt() == 2 && window->property("amount").toInt() == 15 &&
+                desk->recent == trainingPaths,
+            "Test settings discarded training paths");
+    click("reviewFlights");
+    require(desk->inspect && !desk->replay.isEmpty(), "Paused recordings cannot be reviewed");
+    click("testMode");
+    require(window->property("mode").toInt() == 3 && window->property("amount").toInt() == 10,
+            "Test settings lost");
+    click("viewMode2");
+    click("historySize15");
+    click("runTest");
+    for (int i = 0; i < 40 && desk->trial.recent.size() < 15; ++i)
+        settle();
+    click("runTest");
+    for (int i = 0; i < 40 && desk->testWorker; ++i)
+        settle();
+    const auto testPaths = desk->trial.recent;
+    require(!desk->testWorker && testPaths.size() == 15, "Missing test paths");
+    click("trainMode");
+    click("historySize10");
+    click("historySize15");
+    click("testMode");
+    require(desk->paths() == testPaths && desk->recent.size() == 10, "Training settings changed test paths");
     return 0;
 }

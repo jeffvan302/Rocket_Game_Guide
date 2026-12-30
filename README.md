@@ -35,7 +35,7 @@ Extract the entire folder and double-click **Orbit.exe**. Keep the DLLs and subf
 1. Pause training or load a session. Choose **Test** above the training controls. Select **Current** or **Best**. Best becomes available after a full generation for the current task. Apply pending settings in Train first.
 2. Enter one to twelve distinct gravities, for example `6.8, 8, 9.5`. Keep seed `99` to repeat a sequence of starts or change it to try new ones. **Start test** runs the selected controller continuously. The test list also appears under Physics and leaves the training pool alone.
 3. Watch the total and the per-gravity results. The training curve stays fixed on the left. The test curve on the right adds a cumulative point after every eight flights per gravity. With three levels, that’s one point every 24 flights. The charts stack on narrow screens. Drag the handle on the network’s left edge to widen the diagram or editor.
-4. Use **−** and **+** under the flight view for 100–300% playback. They also work when watching the live controller. Speed changes leave physics, training and test results alone. **Off** skips recording new paths during testing.
+4. Use **−** and **+** under the flight view for 100–300% playback. They also work when watching the live controller. Speed changes leave physics, training and test results alone. **Off** skips recording new paths during testing. Train and Test remember their own display mode, history size and replay selection. Changing the test view preserves your training recordings.
 5. Choose **Stop test** to review the results. Every completed flight counts once, including any partial batch. Replays never add results. The report retains the original controller, seed and gravities even if you select a different controller. Return to **Train** to resume learning manually.
 
 Test results stay in memory until another run, a settings or session change, or exit. Saving a session preserves training only. To compare both controllers on exactly the same starts, use **Train → Physics → Test gravity levels**.
@@ -60,6 +60,8 @@ From the extracted folder in PowerShell, run the following commands. Choose a wr
 .\Orbit.exe gui --load next.orbit
 .\Orbit.exe gravity-check --load next.orbit --pool "6.8,8,9.5"
 ```
+
+When you specify `--load`, Orbit exits with an error if it cannot read the session. For training, use `--multi true` or `--multi false`. Both `--seconds` and `--interval` take nonnegative integers. Zero disables the corresponding limit or periodic evaluation. A positive interval requires `--evaluate`.
 
 A generation count means additional generations. Use `--config` with a JSON object to override settings. The fields and limits are defined in src/settings.h. Unsupported shapes need a fresh session. Use `--help` for the short list of controls.
 

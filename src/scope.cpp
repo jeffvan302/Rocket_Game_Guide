@@ -295,6 +295,7 @@ void Scope::scene(QPainter &p, double W, double H) {
               muted);
     } else if (playback) {
         const auto &samples = desk->paths();
+        const auto &view = desk->activeView();
         auto caption = [&](QString name, const Object &v) {
             auto prefix = desk->showingTest() ? "TEST " + name : name;
             auto generation = desk->showingTest() ? QString() : QString("   GEN %1").arg(v["gen"].toInt());
@@ -304,15 +305,15 @@ void Scope::scene(QPainter &p, double W, double H) {
                 .arg(generation)
                 .arg(v["gravity"].toDouble());
         };
-        if (desk->mode == 3 || samples.isEmpty()) {
+        if (view.mode == 3 || samples.isEmpty()) {
             label(p, 20, 30,
-                  desk->mode == 3                            ? "VIEW OFF"
+                  view.mode == 3                             ? "VIEW OFF"
                   : desk->showingTest() && !desk->testWorker ? "NO RECORDINGS FOR THIS TEST"
                                                              : "WAITING FOR FIRST FLIGHTS",
                   text);
             return;
         }
-        if (desk->mode != 1) {
+        if (view.mode != 1) {
             int i = 0;
             for (QJsonValue v : samples) {
                 int e = v["result"].toInt();
@@ -321,10 +322,10 @@ void Scope::scene(QPainter &p, double W, double H) {
             }
             p.setOpacity(1);
         }
-        if (desk->mode != 0 && !desk->replay.isEmpty()) {
+        if (view.mode != 0 && !desk->replay.isEmpty()) {
             const Object &v = desk->replay;
             trace(v["path"].toArray(), desk->replayClock / c.dt, text, false, v["result"].toInt());
-            label(p, 16, 46, caption(desk->highlight ? "HIGHLIGHT" : "REPLAY", v), mint);
+            label(p, 16, 46, caption(view.highlight ? "HIGHLIGHT" : "REPLAY", v), mint);
         } else {
             label(p, 16, 24, caption("LATEST", samples.last().toObject()), mint);
         }

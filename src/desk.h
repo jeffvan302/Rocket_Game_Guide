@@ -21,6 +21,13 @@ class Desk : public QObject {
     TestFrame trial;
     bool testMode = false, stoppingTest = false;
     double speed = 1.;
+    struct ViewSettings {
+        int mode = 2, capacity = 15;
+        bool highlight = false;
+        int captureCount() const { return mode == 3 ? 0 : capacity; }
+    };
+    ViewSettings trainingView, testView;
+    const ViewSettings &activeView() const { return testMode ? testView : trainingView; }
     bool showingTest() const { return testMode && !trial.summary.isEmpty(); }
     bool playing() const { return running || inspect || showingTest(); }
     const Array &paths() const { return showingTest() ? trial.recent : recent; }
@@ -30,9 +37,6 @@ class Desk : public QObject {
         if (occupied() || testMode == on)
             return;
         testMode = on;
-        if (!on)
-            while (recent.size() > (mode == 3 ? 0 : capacity))
-                recent.removeFirst();
         inspect = false;
         replay = {};
         Q_EMIT changed();
@@ -48,7 +52,7 @@ class Desk : public QObject {
             Evaluation run(session, prefer, levels, number);
             TestFrame initial;
             initial.summary = run.report(0);
-            testWorker = std::make_unique<TestWorker>(std::move(run), mode == 3 ? 0 : capacity);
+            testWorker = std::make_unique<TestWorker>(std::move(run), testView.captureCount());
             trial = std::move(initial);
             stoppingTest = false;
             inspect = false;
@@ -70,7 +74,7 @@ class Desk : public QObject {
         if (next.summary.isEmpty())
             return;
         trial = std::move(next);
-        while (trial.recent.size() > (mode == 3 ? 0 : capacity))
+        while (trial.recent.size() > testView.captureCount())
             trial.recent.removeFirst();
         if (trial.finished) {
             testWorker.reset();
@@ -89,8 +93,8 @@ class Desk : public QObject {
     QString pendingSave;
     bool dirty = false;
     QString message = "Ready for a fresh run";
-    bool running = false, prefer = false, highlight = false, inspect = false;
-    int mode = 2, capacity = 15, lastResult = 0;
+    bool running = false, prefer = false, inspect = false;
+    int lastResult = 0;
     std::array<int, 5> counts{};
     Array recent, evalFrames;
     Random rng{78231};
@@ -123,6 +127,9 @@ class Desk : public QObject {
             wins += shot["result"].toInt() == 1;
         return {{"running", running},
                 {"testMode", testMode},
+                {"viewMode", activeView().mode},
+                {"historySize", activeView().capacity},
+                {"highlight", activeView().highlight},
                 {"evaluating", bool(testWorker)},
                 {"stoppingTest", stoppingTest},
                 {"trial", trial.summary},
@@ -265,7 +272,7 @@ class Desk : public QObject {
             saveSession(session, file());
             auto id = QUuid::createUuid().toString(QUuid::Id128);
             link = std::make_unique<Channel>(id, true);
-            link->view(mode, capacity, prefer);
+            link->view(trainingView.mode, trainingView.capacity, prefer);
             process.setProgram(QCoreApplication::applicationFilePath());
             process.setArguments(
                 {"--worker", id, file(), QString::number(QCoreApplication::applicationPid())});
@@ -298,18 +305,17 @@ class Desk : public QObject {
             resetWatch();
         }
         prefer = best;
-        mode = m;
-        capacity = count;
-        highlight = featured;
+        // An inactive recording buffer must survive changes on the other tab.
+        auto &settings = testMode ? testView : trainingView;
+        settings = {m, count, featured};
         if (link)
             link->view(m, count, best);
         if (testWorker)
-            testWorker->view(mode == 3 ? 0 : capacity);
-        while (trial.recent.size() > capacity)
-            trial.recent.removeFirst();
-        while (!testMode && recent.size() > count)
-            recent.removeFirst();
-        if (!testMode && mode == 3) {
+            testWorker->view(testView.captureCount());
+        auto &recordings = testMode ? trial.recent : recent;
+        while (recordings.size() > count)
+            recordings.removeFirst();
+        if (!testMode && m == 3) {
             recent = {};
             inspect = false;
         }
@@ -354,23 +360,24 @@ class Desk : public QObject {
     }
     Q_INVOKABLE void loadExample() { loadSession(examplePath); }
     Q_INVOKABLE void load(QUrl url) { loadSession(url.toLocalFile()); }
-    void loadSession(const QString &path) {
-        if (!occupied())
-            attempt([&] {
-                session = restore(readJson(path));
-                trial = {};
-                testMode = false;
-                Q_EMIT testPlot();
-                clearTest();
-                dirty = false;
-                recent = {};
-                replay = {};
-                inspect = false;
-                Q_EMIT configured();
-                resetWatch();
-                Q_EMIT replaced();
-                tell("Loaded " + QFileInfo(path).fileName());
-            });
+    bool loadSession(const QString &path) {
+        if (occupied())
+            return false;
+        return attempt([&] {
+            session = restore(readJson(path));
+            trial = {};
+            testMode = false;
+            Q_EMIT testPlot();
+            clearTest();
+            dirty = false;
+            recent = {};
+            replay = {};
+            inspect = false;
+            Q_EMIT configured();
+            resetWatch();
+            Q_EMIT replaced();
+            tell("Loaded " + QFileInfo(path).fileName());
+        });
     }
     void receive() {
         auto update = link->receive();
@@ -379,7 +386,7 @@ class Desk : public QObject {
         bool refresh = update["gen"] != display["gen"] || update["network"] != display["network"];
         display = update;
         recent = update["recent"].toArray();
-        while (recent.size() > capacity)
+        while (recent.size() > trainingView.capacity)
             recent.removeFirst();
         if (refresh)
             Q_EMIT panels();
@@ -423,13 +430,14 @@ class Desk : public QObject {
         seconds *= speed;
         if (playing()) {
             const auto &visiblePaths = paths();
+            int mode = activeView().mode;
             if ((mode == 1 || mode == 2) && !visiblePaths.isEmpty()) {
                 replayClock += seconds;
                 if (replay.isEmpty() ||
                     replayClock >
                         replay["path"].toArray().last().toArray().at(5).toInt() * session.c.dt + .45) {
                     Object pick = visiblePaths.last().toObject();
-                    if (highlight) {
+                    if (activeView().highlight) {
                         for (QJsonValue j : visiblePaths) {
                             bool a = j["result"].toInt() == 1, b = pick["result"].toInt() == 1;
                             if ((a && !b) || (a == b && j["score"].toDouble() >= pick["score"].toDouble()))

@@ -161,6 +161,11 @@ These decisions refine [request 019](03-requirements.md#iteration-2-testing-opti
 1. Check the implementation for incorrect behavior. Run the existing tests and investigate cases they may miss.
 2. Use the [Stage 07 follow-up review](iteration-2-testing.md#follow-up-review) to reproduce the findings and decide what needs to pass before closing them.
 
+## 024 · Iteration 2 — Fix the four review findings
+
+1. Correct the failed session load, lost replay paths, invalid command-line options and unreliable screenshot check from instruction 023.
+2. Repeat the failing examples and run the packaged Windows checks. See [how to verify the four fixes](iteration-2-testing.md#verifying-the-four-fixes).
+
 ## How to record the next instruction
 
 Insert the next numbered entry above this section. Group related requests from the same message as numbered items. Link each entry to the stage it affects. Several instructions can contribute to one stage.
