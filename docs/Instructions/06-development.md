@@ -17,3 +17,9 @@ The initial check establishes native support. Finish real UI and offline tests w
 Build again and run `build\FlightCheck.exe` in the build environment. In `src/flight.h`, the rocket starts this exercise at 50 metres, at rest. With no thrust and gravity 9.5, the first 0.1 second step gives a vertical speed of −0.95 m/s, then a height of 49.905 m. Try changing gravity and predict the new height first. The throttle signal −1 means off, while 0 means half power.
 
 Check the four terminal outcomes and invalid configuration checks in `tests/flight.cpp`. Landing uses the rocket center at half its height. Orbit retains impact velocity for analysis.
+
+## C · Learn from a batch
+
+Run `build\Orbit.exe smoke-test` for a short update. In `src/trainer.h` follow a flight from 13 observations to throttle and turn, reward, then the advantage used to update the model. The actor samples controls, the critic estimates future reward. A positive advantage favors the sampled action. PPO limits how far action probabilities can move in one update.
+
+The best controller is frozen before the update. New observation statistics apply to the next generation. Compare that snapshot with the current model after training. A run with no landings is an honest result. Run more generations before judging a model.
