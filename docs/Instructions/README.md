@@ -126,6 +126,11 @@ These decisions resolve entry 011's open questions and refine the performance pr
 2. Show which assumptions the plan review challenged and which bugs the working application revealed.
 3. Explain how agreed outcomes and reusable tests let development proceed while technical questions remained open.
 
+## 018 · Give learners and application users separate starting points
+
+1. Introduce the project in the [repository README](../../README.md) as a programming guide that uses machine learning. List the instructional documents first.
+2. Follow the learning links with a separate [application guide](../../README.md#use-orbit) for readers who want to run Orbit.
+
 ## How to record the next instruction
 
 Insert the next numbered entry above this section. Group related requests from the same message as numbered items. Link each entry to the stage it affects. Several instructions can contribute to one stage.

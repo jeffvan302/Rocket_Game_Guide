@@ -1,8 +1,22 @@
-# Orbit · Rocket Learning Lab
+# Rocket Game Guide
 
-Orbit is a Windows 11 x64 desktop experiment in training a rocket to land. Each flight starts with a fresh challenge. A small neural network controls throttle and steering. Training uses the CPU. The interface draws recent flights, a human-speed replay, learning curves and the actor network.
+Learn to code with an AI assistant by building **Orbit**, a rocket landing simulator. Along the way, you’ll use machine learning to teach a rocket to land, then test how well it flies when gravity changes.
 
-## Run the packaged application
+## Learn to build Orbit
+
+- **[Start with the seven-stage learning guide](docs/README.md).** Follow the project from version control and requirements through planning, coding and code review.
+- **[Follow the numbered instructions](docs/Instructions/README.md).** Work through the requests in order and see how each decision shaped the code.
+- **[See the seven stages in practice](docs/Instructions/seven-stages-in-practice.md).** Find out how reviewing the plan prevented a scoring mistake and how testing uncovered a bug in saved sessions.
+
+## Use Orbit
+
+To explore the application without writing code, [run the Windows app](#run-the-packaged-application), [try the trained Gravity CNN](#try-the-trained-gravity-cnn) or [use the command line](#command-line).
+
+### Orbit · Rocket Learning Lab
+
+Orbit is a Windows 11 x64 desktop application. A small neural network learns to control the rocket’s throttle and steering by trial and error. Training runs on the CPU. Watch recent flights, replay a landing at normal speed and compare the current controller with the best one saved during training.
+
+### Run the packaged application
 
 Extract the entire folder and double-click **Orbit.exe**. Keep the DLLs and subfolders beside it. No Python installation, download or login is required.
 
@@ -16,7 +30,7 @@ Extract the entire folder and double-click **Orbit.exe**. Keep the DLLs and subf
 8. Open **Design** to edit the hidden layers and actor output. Hover over an activation to explore its curve. **Try CNN** loads an experimental convolution and pooling preset into the editor. **Revert** restores the active layout.
 9. Save your current session, then choose **Build new network** and start training again. Building resets both networks, training history and optimizer state. Save session records the active model only. The draft stays in the editor until you build or discard it.
 
-## Try the trained Gravity CNN
+### Try the trained Gravity CNN
 
 1. Under **Training**, click **Load trained Gravity CNN**. Save any previous work first. Orbit opens the embedded example and runs 64 matching flights at each test gravity. Check the **Current** and **Best** scores in **Physics**.
 2. Change the **Gravity test** list and press **Test gravity levels**. This only tests the active model. It leaves training settings and weights alone. The top landing rate includes exploration during training. The test uses deterministic commands.
@@ -25,7 +39,7 @@ Extract the entire folder and double-click **Orbit.exe**. Keep the DLLs and subf
 
 See the [Stage 7 gravity review](docs/Instructions/07-gravity-review.md) for experiments and limits.
 
-## Command line
+### Command line
 
 From the extracted folder in PowerShell, run the following commands. Choose a writable folder for session files.
 
@@ -39,8 +53,8 @@ From the extracted folder in PowerShell, run the following commands. Choose a wr
 
 A generation count means additional generations. Use `--config` with a JSON object to override settings. The fields and limits are defined in src/settings.h. Unsupported shapes need a fresh session. Use `--help` for the short list of controls.
 
-## Source and lessons
+### Source and dependencies
 
-The [source repository](https://github.com/jeffvan302/Rocket_Game_Guide) contains the [learning guide](docs/README.md), [build and reproduction steps](docs/Instructions/06-development.md) [review](docs/Instructions/07-code-review.md) and [Part 2 network design lesson](docs/Instructions/06-part-2-network-design.md). Start with the small flight tests before working through the desktop implementation.
+Orbit uses C++20, Qt Quick and the CPU distribution of LibTorch. Follow the [build instructions](docs/Instructions/06-development.md) to compile it from the [source repository](https://github.com/jeffvan302/Rocket_Game_Guide). The Python experiments are optional. See the notices folder for runtime information.
 
-Orbit uses C++20, Qt Quick, and the CPU distribution of LibTorch. The independent Python experiments are optional developer tools. See the notices folder for runtime information.
+For a closer look at the implementation, explore the [network design lesson](docs/Instructions/06-part-2-network-design.md) and [code review](docs/Instructions/07-code-review.md).
