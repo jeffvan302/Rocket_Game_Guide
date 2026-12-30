@@ -1,6 +1,6 @@
 # Numbered instructions
 
-This is the project log in the order instructions were received. Follow the stages in order to reproduce the work. The [stage overview](../README.md) also shows proposed lessons.
+This is the project log in the order instructions were received. Follow the stages in order to reproduce the work. For a worked example, see [how the seven stages shaped Orbit](seven-stages-in-practice.md). The [stage overview](../README.md) links to each lesson.
 
 ## 001 · Keep the project synchronized with GitHub
 
@@ -119,6 +119,12 @@ These decisions resolve entry 011's open questions and refine the performance pr
 1. Review the learning code and test a small convolutional controller with two dense layers against alternatives.
 2. Identify a working starting point learners can change. Check whether one controller retains performance at different gravity levels.
 3. Record the [review, training recipe and evidence](07-gravity-review.md), including failures.
+
+## 017 · Summarize how the seven stages shaped Orbit
+
+1. [Trace the seven stages](seven-stages-in-practice.md) from version control and documentation through requirements, planning, critical review, coding and code review.
+2. Show which assumptions the plan review challenged and which bugs the working application revealed.
+3. Explain how agreed outcomes and reusable tests let development proceed while technical questions remained open.
 
 ## How to record the next instruction
 

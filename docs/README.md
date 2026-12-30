@@ -14,6 +14,8 @@ Start with [Stage 01](Instructions/01-connect-to-github.md) to try this workflow
 
 ## Stages you can follow now
 
+Read [How seven stages shaped Orbit](Instructions/seven-stages-in-practice.md) to follow the Best controller from a requirement to a working feature, then check that a bug found during review stays fixed.
+
 | Stage | What you'll do | How you'll know it worked |
 | --- | --- | --- |
 | [01 · Connect to GitHub](Instructions/01-connect-to-github.md) | Get a local copy of the project and check its connection to GitHub. | Git shows the expected repository and branch. |
