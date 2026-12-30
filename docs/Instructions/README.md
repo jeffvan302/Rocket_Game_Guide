@@ -59,20 +59,20 @@ See [Stage 2 · Requirements R04–R07](02-requirements.md). The idea that a sma
 
 ## 008 · Compare platforms and plan the graphics
 
-1. Move to [Stage 3 · Backend implementation](03-backend-implementation.md).
+1. Move to [Stage 3 · Implementation plan](03-implementation-plan.md).
 2. Compare languages and graphics platforms, including Unreal Engine, for the Windows application.
 3. Favor a lightweight solution with strong graphics performance.
 4. Plan for original rocket sprites and effects, and measure their impact on performance.
 
 ## 009 · Expand the phased plan and identify open decisions
 
-1. Give each [implementation phase](03-backend-implementation.md#delivery-sequence) a deliverable and an exit check.
+1. Give each [implementation phase](03-implementation-plan.md#delivery-sequence) a deliverable and an exit check.
 2. Map the guide goals and all 53 original items to [acceptance checks](03-acceptance-checklist.md).
-3. List the [decisions for the project owner](03-backend-implementation.md#confirmed-decisions) separately from questions that measurements can answer.
+3. List the [decisions for the project owner](03-implementation-plan.md#confirmed-decisions) separately from questions that measurements can answer.
 
 ## 010 · Confirm the build and show learning in progress
 
-This updates entries 007–009. See the [confirmed decisions](03-backend-implementation.md#confirmed-decisions) and [training display](03-backend-implementation.md#recent-flight-display).
+This updates entries 007–009. See the [confirmed decisions](03-implementation-plan.md#confirmed-decisions) and [training display](03-implementation-plan.md#recent-flight-display).
 
 1. Rebuild from scratch for Windows 11 x64. Include all runtime dependencies for offline use.
 2. Start with fresh models and a new session format. Leave legacy imports and exports out.
@@ -91,8 +91,8 @@ This updates entries 007–009. See the [confirmed decisions](03-backend-impleme
 
 1. Select the exact controller that flew the winning generation, including its normalization statistics.
 2. Implement fading history and human-speed replay as selectable views, separately and together. Compare usability and appearance. Consider a best recent flight, leaving the metric for later.
-3. Prioritize [learning success over time](03-backend-implementation.md#learning-progress-per-second). Use flights per second for diagnosis.
-4. Test [direct C++ PyTorch training with LibTorch](03-backend-implementation.md#cpu-trainer-comparison) against Python and measure Qt Quick latency and stutter independently. Retain CPU training.
+3. Prioritize [learning success over time](03-implementation-plan.md#learning-progress-per-second). Use flights per second for diagnosis.
+4. Test [direct C++ PyTorch training with LibTorch](03-implementation-plan.md#cpu-trainer-comparison) against Python and measure Qt Quick latency and stutter independently. Retain CPU training.
 
 These decisions resolve entry 011's open questions and refine the performance priority in entry 010.
 
@@ -171,6 +171,11 @@ These decisions refine [request 019](02-requirements.md#iteration-2-testing-opti
 1. Connect to GitHub once. Keep the documentation setup from entry 002 as an optional note for this project.
 2. For each feature, return to Stage 2 and follow Stages 2–6. Use the [iteration template](iteration-template.md) to record the change.
 3. Keep the method independent of the example. Show how Orbit expanded its requirements in [the second iteration](six-stages-in-practice.md#iteration-2--add-continuous-testing).
+
+## 026 · Clarify Stage 3 and relate the cycle to Agile/Scrum
+
+1. Call Stage 3 [Implementation plan](03-implementation-plan.md) throughout the guide, template and examples.
+2. Keep the [six stages](../README.md) and add brief comparisons to a Sprint Goal, Sprint Planning and a Sprint Review.
 
 ## How to record the next instruction
 

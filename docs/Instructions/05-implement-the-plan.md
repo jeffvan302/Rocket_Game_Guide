@@ -1,6 +1,6 @@
 # Stage 5 · Implement the plan
 
-Use the [implementation plan](03-backend-implementation.md) and checkpoints in Git history to follow the implementation. Work from the root of this repository in PowerShell. The final application is named Orbit.
+Use the [implementation plan](03-implementation-plan.md) and checkpoints in Git history to follow the implementation. Work from the root of this repository in PowerShell. The final application is named Orbit.
 
 ## A · Establish a reference
 

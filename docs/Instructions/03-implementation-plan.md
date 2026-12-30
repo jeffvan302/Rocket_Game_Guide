@@ -1,4 +1,4 @@
-# Stage 3 · Backend implementation
+# Stage 3 · Implementation plan
 
 **Orbit example.** This plan describes the simulator, trainer and saved sessions, how the interface uses them, and which checks will prove they work. Review the plan in [Stage 4](04-plan-review.md) before [implementing it in Stage 5](05-implement-the-plan.md).
 

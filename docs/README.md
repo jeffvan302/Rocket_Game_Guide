@@ -6,7 +6,7 @@
 | --- | --- |
 | [1. Connect to GitHub](#stage-1--connect-to-github) | A shared history of working revisions. Set this up once. |
 | [2. Define requirements](#stage-2--define-requirements) | A short list of outcomes and what must keep working. |
-| [3. Backend implementation](#stage-3--backend-implementation) | A plan for the logic, data and tests behind each outcome. |
+| [3. Implementation plan](#stage-3--implementation-plan) | An ordered set of changes and a way to check each outcome. |
 | [4. Critical review of the plan and assumptions](#stage-4--critical-review-of-the-plan-and-assumptions) | A revised plan and a way to test remaining assumptions. |
 | [5. Implement the plan](#stage-5--implement-the-plan) | Working software and repeatable checks. |
 | [6. Code Review - Be Critical / Bug fixes](#stage-6--code-review---be-critical--bug-fixes) | Verified fixes, test results and a record of remaining limitations. |
@@ -14,6 +14,8 @@
 **First build**  1 → 2 → 3 → 4 → 5 → 6
 
 **Each new feature**  2 → 3 → 4 → 5 → 6
+
+This is similar to an Agile/Scrum cycle. You agree on a goal, build something useful and use feedback to decide what comes next. The comparisons below draw on the [Scrum Guide](https://scrumguides.org/scrum-guide.html).
 
 [Copy the iteration template](Instructions/iteration-template.md) to use these steps on your project. You can work alone, with a team or with a coding assistant. The prompts below are starting points for each conversation.
 
@@ -31,13 +33,17 @@ Git lets you return to a working version. Pushing lets you share changes or cont
 
 Describe who needs the change and what they should be able to do. Write one short, observable outcome per item. For an existing project, keep the requirements that still apply, mark what changed and name anything that must keep working.
 
+Try summarizing the purpose of this iteration as a **Sprint Goal**. For a draft-saving feature, that might be “Let authors pick up where they left off.”
+
 > List the outcomes for this request. Give each one a simple pass or fail example. Flag unclear requirements and leave implementation choices open.
 
 **Ready to move on when** someone else can tell whether the feature works. For example, “After reopening a saved draft, the author sees the same text” gives a clearer check than “Improve saving.”
 
-## Stage 3 · Backend implementation
+## Stage 3 · Implementation plan
 
-Plan how the software will produce those outcomes. The backend is the logic and data behind the feature. It can run inside a desktop application, in a script or on a server. Trace an input through the rules that process it to the result the user receives. Identify what to reuse, what must change and what to test first.
+Break each requirement into small changes and decide the order of work. Trace what the user does, how the software processes and stores data, and what the user sees. Identify what to reuse, what depends on other work and what to test first.
+
+Stages 2 and 3 resemble **Sprint Planning**. The team agrees on the goal, chooses what fits and plans how to deliver it.
 
 > Propose an implementation plan in small steps. For each step, name the affected components, dependencies and a check that would prove it works. Separate decisions from assumptions and propose a small experiment for each important unknown.
 
@@ -64,6 +70,8 @@ Build one testable change at a time. Run the agreed checks as you go and record 
 Review the actual code and exercise the feature alongside existing workflows. Try invalid inputs and interrupted operations. Recheck security and performance where relevant. Inspect the tests too. Could they pass while the feature fails?
 
 > Review the changes against the requirements. Rank problems by impact, reproduce each bug, fix its cause and add a test that would have caught it. Run the affected checks again and state what remains unverified.
+
+A **Sprint Review** adds a different perspective. Walk through the working feature with the people who use it and decide together what to change next. Bring new requirements back to Stage 2.
 
 **Finish when** the agreed checks pass, blocking defects are fixed, and any remaining limitations are documented. Verify that the working revision is on GitHub. When someone requests another feature, **return to [Stage 2](#stage-2--define-requirements)** and repeat Stages 2–6.
 

@@ -4,7 +4,7 @@ Use this six-stage guide to develop software with a coding assistant. **Connect 
 
 ## Learn to build and extend a project
 
-- **[Follow the six stages](docs/README.md).** Start a project, plan its backend, challenge assumptions, implement the plan and fix bugs.
+- **[Follow the six stages](docs/README.md).** Define requirements, write an implementation plan, challenge assumptions, build the feature and fix bugs.
 - **[Copy the iteration template](docs/Instructions/iteration-template.md).** Record what should change, what should keep working and how to check both.
 - **[See two iterations of Orbit](docs/Instructions/six-stages-in-practice.md).** Follow the initial build and the later addition of continuous testing.
 - **[Read the numbered project instructions](docs/Instructions/README.md).** Trace the requests, decisions and experiments behind the example.

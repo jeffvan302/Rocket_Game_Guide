@@ -32,7 +32,7 @@ Use the [53 reference requirements](https://github.com/jeffvan302/ml_rocket_land
 
 [Instruction 010](README.md) replaces the animation pause in item 39 with a rolling training display and removes the old file import in item 48. Existing trained brains and legacy files are outside scope. The reference serves as a behavior and speed comparison only.
 
-The [implementation plan](03-backend-implementation.md) separates confirmed decisions from experiments. Keep the CPU as the neural network device through development. A later GPU comparison at code review requires a separate decision before changing the product.
+The [implementation plan](03-implementation-plan.md) separates confirmed decisions from experiments. Keep the CPU as the neural network device through development. A later GPU comparison at code review requires a separate decision before changing the product.
 
 ## Learning guide requirements
 
@@ -61,4 +61,4 @@ The [iteration 2 plan and critical review](iteration-2-testing.md) distinguish t
 
 **Checkpoint** — Read through the list together and agree on what belongs in the first version.
 
-[Six-stage guide](../README.md) · [Orbit example](six-stages-in-practice.md) · [Stage 3 · Backend implementation](03-backend-implementation.md)
+[Six-stage guide](../README.md) · [Orbit example](six-stages-in-practice.md) · [Stage 3 · Implementation plan](03-implementation-plan.md)

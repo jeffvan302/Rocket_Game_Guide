@@ -19,8 +19,9 @@ Who needs this change and why?
 What existing behavior must keep working?
 What is outside this iteration?
 
-## Stage 3 · Backend implementation
+## Stage 3 · Implementation plan
 
+What steps will deliver the outcome, and in what order?
 How do inputs become results? What data changes and what must stay untouched?
 
 | Step | Requirement ID | Reuse or change | How to check it |

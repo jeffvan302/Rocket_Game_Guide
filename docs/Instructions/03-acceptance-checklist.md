@@ -2,7 +2,7 @@
 
 **Iteration 2 supplement.** Use the [proposed acceptance checks for I2-01 through I2-06](iteration-2-testing.md#acceptance-checks) alongside this checklist. See the [measured results](iteration-2-testing.md#stage-6--code-review---be-critical--bug-fixes) and [follow-up regression checks](iteration-2-testing.md#verifying-the-four-fixes) for completed checks and remaining limitations.
 
-Return to the [implementation plan](03-backend-implementation.md). This checklist covers [reference revision 9a36f08](https://github.com/jeffvan302/ml_rocket_lander/blob/9a36f086a161f904ce572b5d0fdb6e85c180ba0b/project_requirements.md). The original item numbers and the new guide's R01–R10 identifiers are separate.
+Return to the [implementation plan](03-implementation-plan.md). This checklist covers [reference revision 9a36f08](https://github.com/jeffvan302/ml_rocket_lander/blob/9a36f086a161f904ce572b5d0fdb6e85c180ba0b/project_requirements.md). The original item numbers and the new guide's R01–R10 identifiers are separate.
 
 **First build reviewed.** See the [verification report](06-results.md) for executed tests, partial coverage, and remaining gaps. The list below defines the checks to repeat. The phase identifies where the check starts. Repeat integrated checks on the packaged build. For every result, record the build revision, setup, expected and observed behavior, pass/fail/blocked status, and a link to evidence. A blocked check stays open. Record an agreed replacement for any changed technology constraint.
 
@@ -23,7 +23,7 @@ Return to the [implementation plan](03-backend-implementation.md). This checklis
 
 ## Live history checks
 
-Use the [recent flight display design](03-backend-implementation.md#recent-flight-display). These test cases assume the proposed 15-flight capacity.
+Use the [recent flight display design](03-implementation-plan.md#recent-flight-display). These test cases assume the proposed 15-flight capacity.
 
 - [ ] After 5 generations of 10 flights, verify IDs 36–50 in completion order, including the final five from generation 4. Confirm 50 is brightest, older flights are progressively fainter, and 35 is gone. Repeat at capacities 10 and 20.
 - [ ] Complete several parallel flights out of launch order. Check that their paths and final poses match recorded coordinates and their own outcomes. Distinguish all four results even without color. Additional PPO passes must leave the count unchanged.

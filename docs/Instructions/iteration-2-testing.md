@@ -15,7 +15,7 @@ We kept the existing repository and expanded the requirements. A presenter may w
 | Compare both controllers on a fixed sample | Keep the existing **Test gravity levels** button | One report on 64 matched starts per level |
 | Improve the controller | Keep **Start training** and **Resume training** | Training generations, weights and learning history |
 
-## Stage 3 · Backend implementation
+## Stage 3 · Implementation plan
 
 Plan a test runner that owns a snapshot of the controller, generates new flights and reports results. The interface can replay a recorded path without asking the runner to fly again.
 
