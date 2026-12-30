@@ -1,0 +1,13 @@
+# Stage 06 · Build Orbit
+
+Use the checkpoints in Git history to follow the implementation. Work from the root of this repository in PowerShell. The final application is named Orbit.
+
+## A · Establish a reference
+
+Use Visual Studio x64 desktop C++ tools, CMake, Ninja, Qt 6.10.2 (MSVC x64) and the CPU distribution of PyTorch 2.11.0. The build script accepts `-Qt` and `-Torch` roots. The latter contains include and lib folders. Development dependencies are separate from the packaged application.
+
+1. Build with `pwsh -File build.ps1`. At this checkpoint, run `build\Orbit.exe` with the Qt bin and Torch lib folders on PATH.
+2. Multiply ten rows of thirteen ones by a 13 by 2 matrix of ones. Predict the mean squared output. LibTorch reports 169 and a mean weight gradient of 13. Python PyTorch gave the same result to float precision. If a DLL is missing, check the runtime library paths and release configuration.
+3. For the reference only, run `python experiments/reference.py PATH_TO_REFERENCE` using the [pinned original](https://github.com/jeffvan302/ml_rocket_lander/tree/9a36f086a161f904ce572b5d0fdb6e85c180ba0b). This writes a shared list of evaluation starting conditions and prints seed, training seconds, steps, peak training landing rate and deterministic landings out of 64. The new application never imports the reference project.
+
+The initial check establishes native support. Finish real UI and offline tests with the integrated build.

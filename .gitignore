@@ -1,0 +1,9 @@
+/build*/
+/dist/
+/out/
+*.orbit
+aqtinstall.log
+__pycache__/
+*.user
+.vs/
+*.log
