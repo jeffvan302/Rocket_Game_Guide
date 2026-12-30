@@ -11,7 +11,10 @@ Extract the entire folder and double-click **Orbit.exe**. Keep the DLLs and subf
 3. Compare the landing rate with the peak and mean scores. A partial generation cannot become the best model. Highlight selects a landing first, then the highest score in the recent window. It never controls training.
 4. **Pause** finishes the current generation. **Stop** completes the active flights. When training ends, use **Current** and **Best** to compare their controllers. Click **Review flights** to revisit the last group.
 5. **Pause + save** waits for the active generation to finish. **Save session** writes an Orbit file including training history and optimizer state. Save before choosing New, loading another session, or closing. The live replay buffer is temporary. Only new-format Orbit files are supported.
-6. Under Physics try a gravity pool such as `6.8, 8, 9.5`. Apply it and resume training. Different task settings have separate winning controllers. To change network widths, save first, edit the layer list and choose New.
+6. Under Physics try a gravity pool such as `6.8, 8, 9.5`. Apply it and resume training. Different task settings have separate winning controllers. Use **Sky motion** to toggle the moving sun and meteors. Try the 3D hull to see the light change.
+7. Hover over an input or output in **Current** or **Best** to learn what it means. During evaluation, the tooltip also shows the last normalized input or actor command.
+8. Open **Design** to edit the hidden layers and actor output. Hover over an activation to explore its curve. **Try CNN** loads an experimental convolution and pooling preset into the editor. **Revert** restores the active layout.
+9. Save your current session, then choose **Build new network** and start training again. Building resets both networks, training history and optimizer state. Save session records the active model only. The draft stays in the editor until you build or discard it.
 
 ## Command line
 
@@ -28,6 +31,6 @@ A generation count means additional generations. Use `--config` with a JSON obje
 
 ## Source and lessons
 
-The [source repository](https://github.com/jeffvan302/Rocket_Game_Guide) contains the [learning guide](docs/README.md), [build and reproduction steps](docs/Instructions/06-development.md) and [review](docs/Instructions/07-code-review.md). Start with the small flight tests before working through the desktop implementation.
+The [source repository](https://github.com/jeffvan302/Rocket_Game_Guide) contains the [learning guide](docs/README.md), [build and reproduction steps](docs/Instructions/06-development.md) [review](docs/Instructions/07-code-review.md) and [Part 2 network design lesson](docs/Instructions/06-part-2-network-design.md). Start with the small flight tests before working through the desktop implementation.
 
 Orbit uses C++20, Qt Quick, and the CPU distribution of LibTorch. The independent Python experiments are optional developer tools. See the notices folder for runtime information.

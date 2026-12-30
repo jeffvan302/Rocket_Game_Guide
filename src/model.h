@@ -7,11 +7,6 @@ struct Sample {
     Action action;
     float value, logp, reward, advantage = 0, target = 0;
 };
-struct Layer {
-    int start, inputs, outputs;
-    QString activation;
-};
-using Layers = std::vector<Layer>;
 struct Model {
     Layers actor, critic;
     Data weights, momentum, variance;

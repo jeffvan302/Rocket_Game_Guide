@@ -29,7 +29,18 @@ class Desk : public QObject {
     Model pilot{session.c};
     Statistics normal;
     double fraction = 0, replayClock = 0;
-    bool mesh = false;
+    bool mesh = false, skyMotion = true, sampled = false;
+    double skyTime = 0;
+    Input lastInput{};
+    Action lastAction{};
+    Q_INVOKABLE void animateSky(bool enabled) { skyMotion = enabled; }
+    Q_INVOKABLE QJsonObject describeDesign(QJsonObject cfg) const {
+        try {
+            return Settings(cfg).design();
+        } catch (std::exception &e) {
+            return {{"error", QString::fromUtf8(e.what())}};
+        }
+    }
     int framesSince = 0;
 
     QString statusText = "Evaluation";
@@ -76,6 +87,7 @@ class Desk : public QObject {
             normal = session.best()->stats;
         }
         watch.reset();
+        sampled = false;
         evalFrames = {};
         fraction = 0;
         display = status(session, prefer);
@@ -102,7 +114,7 @@ class Desk : public QObject {
                 session = Session(c);
             else
                 session.configure(c);
-            dirty = !fresh && (dirty || changedSettings);
+            dirty = fresh || dirty || changedSettings;
             if (fresh || change) {
                 recent = {};
                 replay = {};
@@ -110,6 +122,8 @@ class Desk : public QObject {
             }
             resetWatch();
             Q_EMIT configured();
+            if (fresh)
+                Q_EMIT replaced();
             tell(c.warnings.isEmpty() ? (fresh ? "New session" : "Settings applied") : c.warnings.join(" "));
         });
     }
@@ -207,6 +221,7 @@ class Desk : public QObject {
                 inspect = false;
                 Q_EMIT configured();
                 resetWatch();
+                Q_EMIT replaced();
                 tell("Loaded " + url.fileName());
             });
     }
@@ -248,6 +263,8 @@ class Desk : public QObject {
     }
     void tick() {
         double seconds = std::min(.1, elapsed.restart() / 1000.);
+        if (skyMotion)
+            skyTime += seconds;
         if (running && ++framesSince % 2 == 0)
             receive();
         if (running || inspect) {
@@ -272,6 +289,7 @@ class Desk : public QObject {
             auto &c = session.c;
             if (!watch || (watch->result && fraction > .65)) {
                 watch = std::make_unique<Flight>(c, rng);
+                sampled = false;
                 fraction = 0;
                 evalFrames = {};
                 evalFrames.append(watch->pose());
@@ -279,7 +297,10 @@ class Desk : public QObject {
             fraction += seconds;
             while (!watch->result && fraction >= c.dt) {
                 fraction -= c.dt;
-                watch->step(c, pilot.predict(normal.normalize(watch->observe(c))));
+                lastInput = normal.normalize(watch->observe(c));
+                lastAction = pilot.predict(lastInput);
+                sampled = true;
+                watch->step(c, lastAction);
                 evalFrames.append(watch->pose());
                 if (evalFrames.size() > 150)
                     evalFrames.removeFirst();
@@ -317,6 +338,7 @@ class Desk : public QObject {
     }
   Q_SIGNALS:
     void configured();
+    void replaced();
     void changed();
     void notice();
     void panels();

@@ -2,6 +2,35 @@
 #include "../src/storage.h"
 inline void regression() {
     kernelTest();
+    for (QString spec :
+         {"conv:0:3:relu", "conv:2:14:relu", "8:relu,max:2", "avg:1", "conv:50:2:elu", "max:2,avg:7"}) {
+        bool rejected = false;
+        try {
+            Settings invalid(Object{{"architecture", spec}});
+        } catch (std::exception &) {
+            rejected = true;
+        }
+        require(rejected, "Invalid layer accepted");
+    }
+    Settings cnn(Object{{"architecture", "conv:4:3:relu,max:2,avg:2,8:tanh"}, {"games", 4}, {"epochs", 2}});
+    Session experiment(cnn);
+    auto before = experiment.model.weights;
+    Trainer trialNet{experiment};
+    trialNet.generation();
+    require(!std::equal(before.begin(), before.begin() + 12, experiment.model.weights.begin()),
+            "Filters did not learn");
+    bool changedShape = false;
+    try {
+        experiment.configure(Settings(Object{{"architecture", "conv:4:2:relu,max:2,avg:2,8:tanh"}}));
+    } catch (std::exception &) {
+        changedShape = true;
+    }
+    require(changedShape, "Kernel change reused incompatible weights");
+    auto copy = restore(snapshot(experiment));
+    Trainer again{copy};
+    again.generation();
+    trialNet.generation();
+    require(copy.model.weights == experiment.model.weights, "CNN restart diverged");
     Settings c(Object{{"games", 10}, {"epochs", 2}});
     Session a(c);
     auto initial = a.model.weights;

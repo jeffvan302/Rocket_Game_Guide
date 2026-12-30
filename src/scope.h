@@ -22,6 +22,7 @@ class Scope : public QQuickPaintedItem {
     void network(QPainter &, double, double);
 
   public:
+    Q_INVOKABLE QString nodeInfo(double x, double y) const;
     Scope() {
         connect(desk, &Desk::frame, this, [this] {
             if (panel == 0)

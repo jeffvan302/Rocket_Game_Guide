@@ -2,6 +2,7 @@
 #include <iostream>
 #include "src/scope.h"
 #include <QQuickStyle>
+#include "tests/designer.h"
 int gui(int argc, char **argv) {
     QQuickStyle::setStyle("Basic");
     QGuiApplication app(argc, argv);
@@ -95,6 +96,8 @@ int gui(int argc, char **argv) {
             app.exit(frame.save(path) ? 0 : 3);
         });
     }
+    if (args.contains("--design-test"))
+        return designerTest(app, window);
     if (args.contains("--ui-test")) {
         QTimer::singleShot(300, &app, [&] {
             auto cfg = control.config();

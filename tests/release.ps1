@@ -27,6 +27,9 @@ try {
     if(!$LASTEXITCODE){throw "Invalid gravity accepted"}
     Invoke-OrbitCheck headless-train --games 4 --generations 2 --architecture '64:tanh,64:elu' --multi true --pool '6,9' --save custom.orbit
     Invoke-OrbitCheck gui --load custom.orbit --mesh --preview mesh.png
+    Invoke-OrbitCheck gui --design-test
+    Invoke-OrbitCheck headless-train --games 4 --generations 1 --architecture 'conv:4:3:relu,max:2,16:tanh' --save cnn.orbit
+    Invoke-OrbitCheck gui --load cnn.orbit --design --preview cnn.png
     Invoke-OrbitCheck gui --ui-test
     if(!(Test-Path training.png) -or !(Test-Path mesh.png)){throw "Missing UI snapshot"}
     Write-Output "Packaged runtime checks passed"

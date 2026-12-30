@@ -44,7 +44,13 @@ struct Session {
         return it == winners.cend() ? nullptr : &it.value();
     }
     void configure(Settings next) {
-        require(next.widths == c.widths, "Layer sizes changed. Start a new session.");
+        require(next.layers.size() == c.layers.size(), "Layer count changed. Start a new session.");
+        for (size_t i = 0; i < c.layers.size(); ++i) {
+            auto &a = c.layers[i];
+            auto &b = next.layers[i];
+            require(a.kind == b.kind && a.kernel == b.kernel && a.channels == b.channels,
+                    "Layer layout changed. Start a new session.");
+        }
         if (next.sigma != c.sigma)
             std::fill(model.weights.end() - 2, model.weights.end(), float(log(next.sigma)));
         model = ModelWithState(next);

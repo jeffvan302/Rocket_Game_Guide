@@ -46,7 +46,7 @@ To isolate PPO update overhead, use a developer PowerShell with matching CPU Pyt
 
 Launch `dist\Orbit\Orbit.exe`. Choose a seed and flight count. Start training and pause. The worker finishes the current generation before returning control. Stop finishes the flights in progress. A partial generation stays visible and cannot win. The worker saves the final state before the interface switches back to evaluation.
 
-Change gravity or rewards, apply, and resume. The optimizer continues from the current controller. A new comparison group keeps scores from different tasks separate. Save before changing layer widths, then choose New. Example hidden layers are `8:relu,40:relu,8:relu`. Add, remove or edit comma-separated entries. An invalid value appears in the status area.
+Change gravity or rewards, apply, and resume. The optimizer continues from the current controller. A new comparison group keeps scores from different tasks separate. Save before changing the architecture. In the [Part 2 network editor](06-part-2-network-design.md), edit the hidden layers and choose Build new network. The compact string on the left summarizes the active architecture.
 
 ## G · Read the instrument panels
 

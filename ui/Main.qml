@@ -7,8 +7,8 @@ import Orbit
 ApplicationWindow {
     id: root
     title: "Orbit  /  Rocket Learning Lab"
-    width: Qt.application.arguments.indexOf("--preview")>=0 || Qt.application.arguments.indexOf("--ui-test")>=0 ? 1380 : Math.max(1080,Math.min(1440,Screen.desktopAvailableWidth-40))
-    height: Qt.application.arguments.indexOf("--preview")>=0 || Qt.application.arguments.indexOf("--ui-test")>=0 ? 880 : Math.max(660,Math.min(920,Screen.desktopAvailableHeight-56))
+    width: Qt.application.arguments.indexOf("--preview")>=0 || Qt.application.arguments.indexOf("--ui-test")>=0 || Qt.application.arguments.indexOf("--design-test")>=0 ? 1380 : Math.max(1080,Math.min(1440,Screen.desktopAvailableWidth-40))
+    height: Qt.application.arguments.indexOf("--preview")>=0 || Qt.application.arguments.indexOf("--ui-test")>=0 || Qt.application.arguments.indexOf("--design-test")>=0 ? 880 : Math.max(660,Math.min(920,Screen.desktopAvailableHeight-56))
     minimumWidth: 1080
     minimumHeight: 660
     property bool profiling: Qt.application.arguments.indexOf("--profile")>=0
@@ -30,9 +30,11 @@ ApplicationWindow {
     property int mode: 2
     property int amount: 15
     property bool best: false
+    property bool designing: Qt.application.arguments.indexOf("--design") >= 0
     property bool feature: false
     property int tab: 0
     property int netWidth: 288
+    property int designWidth: 366
     property string editNote: ""
     function reload() {
         draft = JSON.parse(JSON.stringify(lab.config))
@@ -41,8 +43,18 @@ ApplicationWindow {
     function select() { lab.view(mode, amount, best, feature) }
     function edit(k,v) { draft[k]=v; editNote="Unapplied edits" }
     function pct(x) { return typeof x === "number" ? (100*x).toFixed(1)+"%" : "—" }
-    Component.onCompleted: {reload(); select()}
-    Connections { target: lab; function onConfigured() { root.reload() } }
+    Component.onCompleted: {reload(); select(); designer.restore()}
+    function useDesign() {
+        if (lab.apply(Object.assign({},draft,designer.patch),true)) designing=false
+    }
+    Connections {
+        target: lab
+        function onConfigured() {
+            root.reload()
+            if(root.best&&!stats.bestGen) { root.best=false;root.select() }
+        }
+        function onReplaced() { designer.restore();root.best=false;root.select() }
+    }
 
     component Txt: Text {
         color: root.bright
@@ -104,7 +116,7 @@ ApplicationWindow {
 
     property bool closingConfirmed: false
     onClosing: (event) => {
-        if(!closingConfirmed && (stats.running || stats.dirty || editNote.length>0)){
+        if(!closingConfirmed && (stats.running || stats.dirty || editNote.length>0 || designer.modified)){
             event.accepted=false
             discard.whenClosing=true
             discard.open()
@@ -129,7 +141,11 @@ ApplicationWindow {
         modal:true; title:"Start a fresh session?"
         standardButtons: Dialog.Ok | Dialog.Cancel
         Label { text:"Current weights and history will be cleared. Save first to keep them." }
-        onAccepted: lab.apply(root.draft,true)
+        property bool fromDesign:false
+        onAccepted: {
+            if(fromDesign) root.useDesign()
+            else lab.apply(root.draft,true)
+        }
     }
     ColumnLayout {
         anchors.fill:parent; anchors.margins:16;spacing:12
@@ -149,10 +165,11 @@ ApplicationWindow {
             Txt {text:"Rocket Learning Lab";font.pixelSize:15;color:root.faint}
             Item {Layout.fillWidth:true}
             Cap {text:"CPU   /   PPO";color:root.aqua}
-            Key {text:checked?"3D hull":"2D hull";checkable:true;selected:checked;onToggled:lab.render3D(checked)}
-            Key {text:"New";enabled:!root.busy;onClicked:reset.open()}
+            Key {text:"Sky motion";checkable:true;checked:true;selected:checked;onToggled:lab.animateSky(checked)}
+            Key {checked:Qt.application.arguments.indexOf("--mesh")>=0;text:checked?"3D hull":"2D hull";checkable:true;selected:checked;onToggled:lab.render3D(checked)}
+            Key {text:"New";enabled:!root.busy&&!designer.modified;onClicked:{reset.fromDesign=false;reset.open()}}
             Key {text:"Load";enabled:!root.busy;onClicked:{
-                if(stats.dirty||root.editNote.length>0){discard.whenClosing=false;discard.open()}
+                if(stats.dirty||root.editNote.length>0||designer.modified){discard.whenClosing=false;discard.open()}
                 else openFile.open()
             }}
             Key {text:stats.saving?"Saving…":root.busy?"Pause + save":"Save session";enabled:!stats.saving && !root.editNote;onClicked:saveFile.open()}
@@ -169,8 +186,8 @@ ApplicationWindow {
                     }
                     Key {
                         Layout.fillWidth:true;Layout.preferredHeight:41;accent:true
-                        enabled:!root.busy
-                        text:root.busy?"Training…":stats.gen?"▶   Resume training":"▶   Start training"
+                        enabled:!root.busy&&!(root.designing&&designer.modified)
+                        text:root.designing&&designer.modified&&!root.busy?"Build or revert design":root.busy?"Training…":stats.gen?"▶   Resume training":"▶   Start training"
                         onClicked:lab.begin(root.draft)
                     }
                     RowLayout {
@@ -198,16 +215,15 @@ ApplicationWindow {
                         ColumnLayout {
                             width:editor.availableWidth-10
                             spacing:6
-                            Cap { visible:root.tab===0; text:"NETWORK    /    WIDTH : ACTIVATION";font.pixelSize:10}
-                            Entry {
-                                visible:root.tab===0;Layout.fillWidth:true;horizontalAlignment:TextInput.AlignLeft
-                                text:root.draft.architecture || "";onTextEdited:root.edit("architecture",text)
-                            }
-                            Txt {visible:root.tab===0; Layout.fillWidth:true;wrapMode:Text.WordWrap;elide:Text.ElideNone; text:"relu, tanh, elu, leaky_relu, selu, identity";font.pixelSize:11;color:root.faint}
                             RowLayout {
                                 visible:root.tab===0
-                                Txt {text:"Actor output"; Layout.fillWidth:true}
-                                Entry {Layout.preferredWidth:95;text:root.draft.output || "";onTextEdited:root.edit("output",text)}
+                                Cap {text:"NETWORK";Layout.fillWidth:true}
+                                Key {text:"Design  →";small:true;onClicked:root.designing=true}
+                            }
+                            Txt {
+                                visible:root.tab===0;Layout.fillWidth:true;font.family:"Consolas";font.pixelSize:12
+                                color:root.faint;wrapMode:Text.WrapAnywhere;elide:Text.ElideNone
+                                text:(root.draft.architecture||"Direct")+"  →  2:"+(root.draft.output||"tanh")
                             }
                             RowLayout {
                                 visible:root.tab===1
@@ -289,7 +305,7 @@ ApplicationWindow {
                 }
             }
             ColumnLayout {
-                Layout.preferredWidth:Math.min(root.netWidth, Math.max(229,root.width-864))
+                Layout.preferredWidth:root.designing ? Math.min(root.designWidth, Math.max(316,root.width-825)) : Math.min(root.netWidth, Math.max(238,root.width-864))
                 Layout.maximumWidth:Layout.preferredWidth
                 Layout.minimumWidth:Layout.preferredWidth
                 Layout.fillHeight:true;spacing:10
@@ -299,16 +315,57 @@ ApplicationWindow {
                         anchors.fill:parent;anchors.margins:14;spacing:10
                         Txt {text:"Actor network";font.pixelSize:16;font.weight:Font.DemiBold}
                         RowLayout {
-                            Key {text:"Current";small:true;selected:!root.best;Layout.fillWidth:true;onClicked:{root.best=false;root.select()}}
-                            Key {text:"Best";small:true;enabled:!!stats.bestGen;selected:root.best;Layout.fillWidth:true;onClicked:{root.best=true;root.select()}}
+                            Key {text:"Current";small:true;selected:!root.designing&&!root.best;Layout.fillWidth:true;onClicked:{root.designing=false;root.best=false;root.select()}}
+                            Key {text:"Best";small:true;enabled:!!stats.bestGen;selected:!root.designing&&root.best;Layout.fillWidth:true;onClicked:{root.designing=false;root.best=true;root.select()}}
+                            Key {objectName:"designTab";text:designer.modified?"Design •":"Design";small:true;selected:root.designing;Layout.fillWidth:true;onClicked:root.designing=true}
                         }
-                        Cap {text:root.best&&stats.bestGen?"GEN "+stats.bestGen+"    /    BEST":"13 INPUTS    /    2 ACTIONS"; font.pixelSize:10}
-                        Scope {panel:2;Layout.fillHeight:true;Layout.fillWidth:true}
+                        Designer {
+                            id:designer
+                            visible:root.designing
+                            Layout.fillWidth:true;Layout.fillHeight:true
+                            busy:root.busy
+                            onBuild:{
+                                reset.fromDesign=true
+                                if (stats.dirty || stats.gen) reset.open()
+                                else root.useDesign()
+                            }
+                        }
+                        Cap {visible:!root.designing;text:root.best&&stats.bestGen?"GEN "+stats.bestGen+"    /    BEST":"13 INPUTS    /    2 ACTIONS"; font.pixelSize:10}
+                        Scope {
+                            id: diagram;objectName:"diagram"
+                            visible:!root.designing
+                            panel:2;Layout.fillHeight:true;Layout.fillWidth:true
+                            property var info: []
+                            function inspectNode() {
+                                info = nodeInfo(pointer.mouseX,pointer.mouseY).split("|")
+                            }
+                            MouseArea {
+                                id:pointer;anchors.fill:parent;acceptedButtons:Qt.NoButton;hoverEnabled:true
+                                onPositionChanged:diagram.inspectNode()
+                                onExited:diagram.info=[]
+                                cursorShape:diagram.info.length>1?Qt.WhatsThisCursor:Qt.ArrowCursor
+                            }
+                            Timer {running:tip.visible;interval:125;repeat:true;onTriggered:diagram.inspectNode()}
+                            Rectangle {
+                                id:tip;objectName:"nodeTip";visible:diagram.info.length>1
+                                color:"#091321";border.color:"#487285";radius:9
+                                width:Math.min(248,parent.width+18);height:details.implicitHeight+22
+                                anchors.horizontalCenter:parent.horizontalCenter
+                                y:pointer.mouseY<parent.height/2?parent.height-height:0
+                                ColumnLayout {
+                                    id:details;anchors.centerIn:parent;width:parent.width-22;spacing:5
+                                    Txt {text:diagram.info[0]||"";color:root.aqua;font.weight:Font.DemiBold;Layout.fillWidth:true;wrapMode:Text.Wrap;elide:Text.ElideNone}
+                                    Txt {text:diagram.info[1]||"";Layout.fillWidth:true;wrapMode:Text.Wrap;font.pixelSize:12;elide:Text.ElideNone}
+                                    Txt {text:diagram.info[2]||"";visible:!!text;font.family:"Consolas";font.pixelSize:12;color:root.peach}
+                                }
+                            }
+                        }
                         RowLayout {
+                            visible:!root.designing
                             Txt {text:"●  Positive";color:root.aqua; font.pixelSize:11}
                             Txt {text:"   ●  Negative";color:"#ff8878"; font.pixelSize:11}
                         }
-                        Txt {text:"Stronger weights appear brighter";color:root.faint;font.pixelSize:11;Layout.fillWidth:true}
+                        Txt {visible:!root.designing;text:"Hover inputs and outputs for details";color:root.faint;font.pixelSize:11;Layout.fillWidth:true}
                     }
                     MouseArea {
                         anchors.left:parent.left; anchors.leftMargin:-9;width:13;height:parent.height
@@ -316,11 +373,15 @@ ApplicationWindow {
                         property real x0
                         property real w0
                         onPressed:(event)=>{x0=mapToItem(root.contentItem,event.x,0).x;w0=parent.width}
-                        onPositionChanged:(event)=>{if(pressed)root.netWidth=Math.max(218,Math.min(460,w0+x0-mapToItem(root.contentItem,event.x,0).x))}
+                        onPositionChanged:(event)=>{if(pressed){
+                            let w=w0+x0-mapToItem(root.contentItem,event.x,0).x
+                            if(root.designing)root.designWidth=Math.max(316,Math.min(480,w))
+                            else root.netWidth=Math.max(238,Math.min(460,w))
+                        }}
                     }
                 }
                 Card {
-                    Layout.fillWidth:true;Layout.preferredHeight:Math.min(192,root.height*.218)
+                    visible:!root.designing;Layout.fillWidth:true;Layout.preferredHeight:Math.min(192,root.height*.218)
                     ColumnLayout {
                         anchors.fill:parent;anchors.margins:13;spacing:6
                         Cap {text:"HISTORY SIZE"}
@@ -344,7 +405,7 @@ ApplicationWindow {
             Layout.preferredHeight:19
             Txt { Layout.fillWidth:true; text:lab.message; color:root.faint;font.pixelSize:12 }
             Txt {text:root.editNote || (stats.dirty ? "Unsaved session" : "");color:root.peach;font.pixelSize:12}
-            Cap {text:"ORBIT    /    1.0";font.pixelSize:10}
+            Cap {text:"ORBIT    /    1.1";font.pixelSize:10}
         }
     }
 }

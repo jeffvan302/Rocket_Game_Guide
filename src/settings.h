@@ -70,6 +70,21 @@ inline const QStringList functions{"relu", "tanh", "elu", "leaky_relu", "selu", 
     FIELD(double, speed, 1.2, 0, 100000, "Rewards", "Velocity penalty")                                      \
     FIELD(double, rotation, 0.8, 0, 100000, "Rewards", "Spin penalty")
 
+// Flattened channel-major layout. Dense rows consume the entire previous row.
+struct Layer {
+    QString kind, activation;
+    int inputs, outputs, length, kernel, channels, start = 0;
+    bool pool() const { return kind == "max" || kind == "avg"; }
+    int span() const { return inputs / length; }
+    int positions() const { return outputs / channels; }
+    int fan() const { return kernel * span(); }
+    int parameters() const { return pool() ? 0 : channels * (fan() + 1); }
+    static Layer dense(int in, int out, QString activation) {
+        return {"dense", activation, in, out, in, in, out};
+    }
+};
+using Layers = std::vector<Layer>;
+
 struct Settings {
 #define FIELD(type, name, d, lo, hi, group, label) type name = d;
     FIELDS
@@ -77,8 +92,24 @@ struct Settings {
     QString architecture = "8:relu,40:relu,8:relu", output = "tanh", pool = "6.8, 8, 9.5";
     bool multi = false;
     QVector<double> gravities;
-    QVector<int> widths;
-    QStringList acts, warnings;
+    Layers layers;
+    QStringList warnings;
+    int hiddenParameters = 0;
+
+    Object design() const {
+        Array rows;
+        int last = 13;
+        for (auto &l : layers) {
+            rows.append(Object{{"kind", l.kind},
+                               {"units", l.channels},
+                               {"kernel", l.kernel},
+                               {"activation", l.activation},
+                               {"positions", l.positions()},
+                               {"parameters", l.parameters()}});
+            last = l.outputs;
+        }
+        return {{"rows", rows}, {"parameters", hiddenParameters + 2 * (last + 1)}, {"output", output}};
+    }
 
     static Array schema() {
         Array list;
@@ -143,21 +174,47 @@ struct Settings {
         output = o["output"].toString(output);
         architecture = o["architecture"].toString(architecture).toLower().remove(' ');
         require(functions.contains(output), "Unsupported output activation");
-        int weights = 0, last = 13;
+        int length = 13, channels = 1;
+        bool flattened = false;
         for (QString s : architecture.split(',', Qt::SkipEmptyParts)) {
+            require(layers.size() < 8, "Use at most 8 hidden layers.");
             auto parts = s.split(':');
-            int size = parts[0].toInt();
-            require(parts.size() == 2 && functions.contains(parts.last()) && size > 0 && size <= 512 &&
-                        widths.size() < 8,
-                    "Use up to 8 layers of 1–512 nodes, e.g. 8:relu,40:tanh");
-            weights += (last + 1) * size;
-            last = size;
-            widths << size;
-            acts << parts.last();
+            QString kind = parts.first();
+            int last = length * channels;
+            if (kind == "conv" || kind == "max" || kind == "avg") {
+                require(!flattened, "Move convolution and pooling above all dense layers.");
+                bool conv = kind == "conv";
+                require(parts.size() == (conv ? 4 : 2), "Use conv:4:3:relu, max:2 or avg:2.");
+                int kernel = parts[conv ? 2 : 1].toInt();
+                int out = conv ? parts[1].toInt() : channels;
+                require(conv || length > 1, "Pooling needs at least two positions per channel.");
+                require(kernel >= (conv ? 1 : 2) && kernel <= length,
+                        QString("Layer %1 needs a window of %2 to %3.")
+                            .arg(layers.size() + 1)
+                            .arg(conv ? 1 : 2)
+                            .arg(length));
+                int next = conv ? length - kernel + 1 : length / kernel;
+                require(out > 0 && out <= 512 / next,
+                        QString("Use 1 to %1 filters for this window.").arg(512 / next));
+                layers.push_back(
+                    {kind, conv ? parts.last() : "identity", last, next * out, length, kernel, out});
+                channels = out;
+                length = next;
+            } else {
+                int size = parts[0].toInt();
+                require(parts.size() == 2 && size > 0 && size <= 512,
+                        "Dense layers need 1–512 nodes, e.g. 8:relu.");
+                layers.push_back(Layer::dense(last, size, parts.last()));
+                flattened = true;
+                length = size;
+                channels = 1;
+            }
+            auto &l = layers.back();
+            require(functions.contains(l.activation), "Unknown activation function.");
+            hiddenParameters += l.parameters();
+            require(hiddenParameters <= 150000 && batch * l.outputs <= 4000000,
+                    "Network or minibatch too large.");
         }
-        require(weights <= 150000 &&
-                    batch * (widths.empty() ? 1 : *std::max_element(widths.begin(), widths.end())) <= 4000000,
-                "Network or minibatch too large");
         if (games < 4)
             warnings << "Very few flights per update.";
     }

@@ -102,6 +102,13 @@ These decisions resolve entry 011's open questions and refine the performance pr
 2. Test outstanding technology and graphics choices as the application takes shape.
 3. Build the self-contained Windows distribution, perform the [code review](07-code-review.md), and document the [results and remaining risks](07-results.md).
 
+## 014 · Implementation Part 2 — Refine the network and scenery
+
+1. Add a third [Design tab](06-part-2-network-design.md) next to Current and Best. Load the active layout and edit node counts and activations as a list.
+2. Explain activation functions such as ReLU and explore convolution and pooling for this sensor-based controller.
+3. Identify input and output nodes on hover, including their values when available.
+4. Keep the responsive CPU trainer. As a secondary refinement, animate the planetary sky and let passing light affect the hull.
+
 ## How to record the next instruction
 
 Insert the next numbered entry above this section. Group related requests from the same message as numbered items. Link each entry to the stage it affects. Several instructions can contribute to one stage.

@@ -92,11 +92,11 @@ void Scope::landscape(double W, double H) {
 }
 
 // A small lit mesh, projected orthographically. The vehicle still flies in the XY plane.
-static void drawHull(QPainter &p, double bank) {
+static void drawHull(QPainter &p, double bank, QVector3D light) {
     constexpr int count = 16;
     constexpr float radius[] = {0, 5, 7.7f, 7.7f, 7.7f, 7.7f, 5};
     constexpr float y[] = {-25, -15, -8, 7, 12, 15, 18};
-    QVector3D light = QVector3D(-.65f, -.25f, .68f).normalized();
+
     auto vertex = [&](int ring, int k) {
         double t = bank + 2 * pi * k / count;
         return QVector3D(float(radius[ring] * sin(t)), y[ring], float(radius[ring] * cos(t)));
@@ -122,6 +122,35 @@ void Scope::scene(QPainter &p, double W, double H) {
     if (sky.width() != qCeil(W) || sky.height() != qCeil(H))
         landscape(W, H);
     p.drawImage(P(), sky);
+    // A companion sun traverses the sky. Keep its clock separate from flight time.
+    P sun(.22 * W, .24 * H);
+    if (desk->skyMotion) {
+        double phase = desk->skyTime * .115;
+        sun = P(W * (.43 + .31 * sin(phase - 1.2)), H * (.35 - .105 * cos(phase - 1.2)));
+        double r = std::min(W, H) * .023;
+        QRadialGradient halo(sun, 8 * r);
+        halo.setColorAt(0, C(255, 248, 210));
+        halo.setColorAt(.13, C(255, 184, 114, 128));
+        halo.setColorAt(.46, C(255, 149, 104, 38));
+        halo.setColorAt(1, C(255, 125, 90, 0));
+        p.setPen(Qt::NoPen);
+        p.setBrush(halo);
+        p.drawEllipse(sun, 8 * r, 8 * r);
+        p.setBrush(C("#fff4cc"));
+        p.drawEllipse(sun, r, r);
+        for (int i = 0; i < 3; ++i) {
+            double u = fmod(desk->skyTime + i * 7.3, 23.) / 1.55;
+            if (u > 1)
+                continue;
+            P head(W * (.08 + i * .23 + .27 * u), H * (.16 + .24 * u));
+            P tail = head - P(.09 * W, .08 * H);
+            QLinearGradient trail(tail, head);
+            trail.setColorAt(0, C(158, 209, 255, 0));
+            trail.setColorAt(1, C(222, 239, 255, int(200 * sin(pi * u))));
+            p.setPen(QPen(trail, 1.35));
+            p.drawLine(tail, head);
+        }
+    }
     const auto &c = desk->session.c;
     double ground = .93 * H, s = std::min(.82 * H / c.height, .93 * W / (1.30 * c.width));
     double pad = c.pad * s * .5;
@@ -145,7 +174,7 @@ void Scope::scene(QPainter &p, double W, double H) {
         p.setBrush(C(84, 228, 202, 45));
         p.drawEllipse(P(x, ground - 11), 8., 8.);
     }
-    label(p, W / 2 - 20, ground + 19, "PAD 01", mint);
+    label(p, W / 2 - 20, std::min(H - 2., ground + 19), "PAD 01", mint, H < 300 ? 9 : 11);
     auto map = [&](Array f) { return P(W / 2 + f.at(0).toDouble() * s, ground - f.at(1).toDouble() * s); };
     auto rocket = [&](Array frame, bool ghost, int event) {
         auto pos = map(frame);
@@ -182,12 +211,16 @@ void Scope::scene(QPainter &p, double W, double H) {
             p.drawPolygon(QPolygonF{{4, 0}, {12, 12}, {12, 18}, {4, 14}});
             p.restore();
         }
+        auto delta = (sun - pos) / H;
+        auto local = QTransform().rotateRadians(-frame[2].toDouble()).map(delta);
+        auto light = (desk->skyMotion ? QVector3D(local.x(), local.y(), .36f) : QVector3D(-.65f, -.25f, .68f))
+                         .normalized();
         if (desk->mesh)
-            drawHull(p, .22 * sin(frame[2].toDouble() * 3));
+            drawHull(p, .22 * sin(frame[2].toDouble() * 3), light);
         else {
             QLinearGradient shell(-8, 0, 8, 0);
             shell.setColorAt(0, C("#93aece"));
-            shell.setColorAt(.35, Qt::white);
+            shell.setColorAt(desk->skyMotion ? .5 + .35 * light.x() : .35, Qt::white);
             shell.setColorAt(1, C("#8497bb"));
             QPainterPath hull;
             hull.moveTo(0, -24);
@@ -340,19 +373,72 @@ void Scope::graph(QPainter &p, double W, double H) {
     label(p, 36, H - 4, "GEN " + QString::number(rows.first()["generation"].toInt()), muted, 10);
     label(p, W - 94, H - 4, QString::number(rows.last()["generation"].toInt()), muted, 10);
 }
+static QPointF nodeCenter(double W, double H, int columns, int l, int count, int n) {
+    double spacing = std::min(28., std::max(1., H - 56) / std::max(1, count - 1));
+    return {14 + (W - 28) * l / (columns - 1), H * .5 + (n - (count - 1) * .5) * spacing};
+}
+
+QString Scope::nodeInfo(double x, double y) const {
+    // Keep this order aligned with Flight::observe and Flight::step.
+    static const QStringList inputs{
+        "Altitude|Height above ground divided by world height.",
+        "Horizontal offset|Distance from pad center in half-widths. Positive is right.",
+        "Pad bearing|Angle toward the pad from straight down, divided by π.",
+        "Bearing sine|Signed sideways component of the direction to the pad.",
+        "Bearing cosine|Downward component of the direction to the pad.",
+        "Fuel remaining|Fuel divided by tank capacity (minimum divisor 1).",
+        "Elapsed steps|Fraction of the flight step budget used.",
+        "Vertical velocity|Scaled climb speed. Negative means descending.",
+        "Horizontal velocity|Scaled sideways speed. Positive means moving right.",
+        "Tilt|Angle from upright divided by π. Positive leans right.",
+        "Speed|Combined horizontal and vertical speed, scaled.",
+        "Spin|Scaled angular velocity. Positive turns clockwise.",
+        "Pad distance|Straight-line distance to pad center divided by the world diagonal."};
+    static const QStringList outputs{
+        "Thrust|−1 requests no thrust, 0 half and +1 full. Available fuel limits power.",
+        "Steering|−1 turns left, +1 turns right. Zero adds no turn."};
+    bool input = x < width() / 2;
+    int count = input ? 13 : 2;
+    int column = input ? 0 : 1;
+    if (std::abs(x - (input ? 14 : width() - 14)) > 12)
+        return {};
+    double closest = 11;
+    int hit = -1;
+    for (int i = 0; i < count; ++i) {
+        double distance = std::abs(y - nodeCenter(width(), height(), 2, column, count, i).y());
+        if (distance < closest) {
+            hit = i;
+            closest = distance;
+        }
+    }
+    if (hit < 0)
+        return {};
+    QString details = (input ? inputs : outputs).at(hit);
+    QString value;
+    if (!desk->running && !desk->inspect && desk->sampled)
+        value = (input ? "Normalized input   " : "Actor command   ") +
+                QString::number(input ? desk->lastInput[hit] : desk->lastAction[hit], 'f', 3);
+    return QString("%1 %2   ·   ").arg(input ? "Input" : "Output").arg(hit + 1) + details + "|" + value;
+}
+
 void Scope::network(QPainter &p, double W, double H) {
     QJsonValue net = desk->display.value("network");
     Array sizes = net["sizes"].toArray(), links = net["links"].toArray();
     if (sizes.isEmpty())
         return;
-    auto node = [&](int l, int n) {
-        int count = sizes.at(l).toInt();
-        double spacing = std::min(28., (H - 56) / std::max(1, count - 1));
-        return P(14 + (W - 28) * l / (sizes.size() - 1), H * .5 + (n - (count - 1) * .5) * spacing);
-    };
+    auto node = [&](int l, int n) { return nodeCenter(W, H, int(sizes.size()), l, sizes.at(l).toInt(), n); };
     for (int l = 0; l < links.size(); l++) {
         auto w = links.at(l).toArray();
-        int in = sizes.at(l).toInt();
+        auto &spec = desk->session.model.actor.at(l);
+        if (spec.pool()) {
+            p.setPen(QPen(C(145, 166, 205, 96), .85, Qt::DashLine));
+            for (int j = 0; j < spec.outputs; ++j)
+                for (int k = 0; k < spec.kernel; ++k)
+                    p.drawLine(node(l, (j / spec.positions()) * spec.length +
+                                           (j % spec.positions()) * spec.kernel + k),
+                               node(l + 1, j));
+            continue;
+        }
         double scale = .0001;
         for (auto v : w)
             scale = std::max(scale, abs(v.toDouble()));
@@ -363,7 +449,10 @@ void Scope::network(QPainter &p, double W, double H) {
             C line = v >= 0 ? mint : C("#ff8369");
             line.setAlphaF(.028 + .54 * t * t);
             p.setPen(QPen(line, .45 + t * .85));
-            p.drawLine(node(l, j % in), node(l + 1, j / in));
+            int offset = j % spec.fan();
+            int source = (offset / spec.kernel) * spec.length + offset % spec.kernel;
+            for (int t = 0; t < spec.positions(); ++t)
+                p.drawLine(node(l, source + t), node(l + 1, (j / spec.fan()) * spec.positions() + t));
         }
     }
     for (int l = 0; l < sizes.size(); l++) {

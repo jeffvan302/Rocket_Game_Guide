@@ -3,6 +3,7 @@
 #include <ATen/core/grad_mode.h>
 #include <torch/csrc/autograd/autograd.h>
 #include "model.h"
+#include <numeric>
 using T = at::Tensor;
 
 void cpuInit() {
@@ -13,17 +14,17 @@ void cpuInit() {
 Model::Model(const Settings &c) {
     Random rng(c.seed);
     auto build = [&](Layers &net, int outputs) {
-        int last = 13;
-        for (int i = 0; i <= c.widths.size(); i++) {
-            bool final = i == c.widths.size();
-            int size = final ? outputs : c.widths[i];
-            QString fn = final ? (outputs == 2 ? c.output : "identity") : c.acts[i];
-            net.push_back({int(weights.size()), last, size, fn});
-            float scale = (final ? .1f : 1.f) * sqrtf(3.f / last);
-            for (int j = 0; j < last * size; j++)
+        net = c.layers;
+        int last = net.empty() ? 13 : net.back().outputs;
+        net.push_back(Layer::dense(last, outputs, outputs == 2 ? c.output : "identity"));
+        for (auto &l : net) {
+            l.start = int(weights.size());
+            if (l.pool())
+                continue;
+            float scale = (&l == &net.back() ? .1f : 1.f) * sqrtf(3.f / l.fan());
+            for (int j = 0; j < l.fan() * l.channels; j++)
                 weights.push_back(std::uniform_real_distribution<float>(-scale, scale)(rng));
-            weights.resize(weights.size() + size, 0);
-            last = size;
+            weights.resize(weights.size() + l.channels, 0);
         }
     };
     build(actor, 2);
@@ -38,7 +39,7 @@ Object Model::network() const {
     for (auto &layer : actor) {
         sizes.append(layer.outputs);
         Array w;
-        for (int i = 0; i < layer.inputs * layer.outputs; i++)
+        for (int i = 0; i < layer.parameters() - layer.channels; i++)
             w.append(weights[layer.start + i]);
         links.append(w);
     }
@@ -53,11 +54,29 @@ Action Model::predict(const Input &x, float *value) const {
         std::copy(x.begin(), x.end(), src);
         for (const Layer &l : net) {
             const float *w = weights.data() + l.start;
+            if (l.pool()) {
+                for (int j = 0; j < l.outputs; ++j) {
+                    auto first = src + (j / l.positions()) * l.length + (j % l.positions()) * l.kernel;
+                    dst[j] = l.kind == "max" ? *std::max_element(first, first + l.kernel)
+                                             : std::accumulate(first, first + l.kernel, 0.f) / l.kernel;
+                }
+                std::swap(src, dst);
+                continue;
+            }
             int act = functions.indexOf(l.activation);
+            bool dense = l.kind == "dense";
             for (int j = 0; j < l.outputs; j++) {
-                float y = w[l.inputs * l.outputs + j];
-                for (int i = 0; i < l.inputs; i++)
-                    y += src[i] * w[j * l.inputs + i];
+                int channel = dense ? j : j / l.positions();
+                float y = w[l.fan() * l.channels + channel];
+                if (dense) {
+                    for (int i = 0; i < l.inputs; i++)
+                        y += src[i] * w[j * l.inputs + i];
+                } else {
+                    auto filter = w + channel * l.fan();
+                    for (int i = 0; i < l.span(); ++i)
+                        for (int k = 0; k < l.kernel; ++k)
+                            y += src[i * l.length + j % l.positions() + k] * filter[i * l.kernel + k];
+                }
                 switch (act) {
                 case 0:
                     y = std::max(0.f, y);
@@ -90,9 +109,20 @@ Action Model::predict(const Input &x, float *value) const {
 }
 static T forward(T x, T p, const Layers &layers) {
     for (const auto &l : layers) {
-        int n = l.inputs * l.outputs;
-        auto w = p.narrow(0, l.start, n).view({l.outputs, l.inputs});
-        x = at::linear(x, w, p.narrow(0, l.start + n, l.outputs));
+        if (l.pool()) {
+            auto windows = x.reshape({x.size(0), l.span(), l.length}).unfold(2, l.kernel, l.kernel);
+            x = (l.kind == "max" ? std::get<0>(windows.max(-1)) : windows.mean(-1)).flatten(1);
+            continue;
+        }
+        int n = l.fan() * l.channels;
+        auto w = p.narrow(0, l.start, n);
+        auto bias = p.narrow(0, l.start + n, l.channels);
+        if (l.kind == "dense")
+            x = at::linear(x, w.view({l.outputs, l.inputs}), bias);
+        else
+            x = at::conv1d(x.reshape({x.size(0), l.span(), l.length}),
+                           w.view({l.channels, l.span(), l.kernel}), bias)
+                    .flatten(1);
         switch (functions.indexOf(l.activation)) {
         case 0:
             x = x.relu();
@@ -162,15 +192,21 @@ void Model::optimize(const Settings &c, std::vector<Sample> &samples, Random &rn
     }
 }
 Object kernelTest() {
-    Settings c;
-    Model m(c);
-    Input x{};
-    x.fill(.5f);
-    auto a = m.predict(x);
-    auto p = at::from_blob(m.weights.data(), {int64_t(m.weights.size())}, at::kFloat);
-    auto y = forward(at::full({1, 13}, .5, at::kFloat), p, m.actor);
-    for (int k = 0; k < 2; k++)
-        require(abs(y[0][k].item<float>() - a[k]) < 1e-5, "Inference mismatch");
+    for (QString spec :
+         {"8:relu,40:relu,8:relu", "conv:4:3:elu,max:2,conv:3:2:leaky_relu,avg:2,6:selu", "avg:3", ""}) {
+        Model m(Settings(Object{{"architecture", spec}}));
+        Input x{};
+        for (int i = 0; i < 13; ++i)
+            x[i] = float(sin(1.7 * i));
+        float value;
+        auto a = m.predict(x, &value);
+        auto p = at::from_blob(m.weights.data(), {int64_t(m.weights.size())}, at::kFloat);
+        auto states = at::from_blob(x.data(), {1, 13}, at::kFloat).repeat({3, 1});
+        auto y = forward(states, p, m.actor);
+        for (int k = 0; k < 2; k++)
+            require(abs(y[2][k].item<float>() - a[k]) < 1e-5, "Inference mismatch");
+        require(abs(forward(states, p, m.critic)[1][0].item<float>() - value) < 1e-5, "Critic mismatch");
+    }
     auto b = at::ones({13, 2}).set_requires_grad(true);
     auto loss = at::matmul(at::ones({10, 13}), b).square().mean();
     loss.backward();
